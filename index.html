@@ -9,10 +9,42 @@
     :root {
       color-scheme: light;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #172033;
-      background: #f5f7fb;
+      color: var(--text);
+      background: var(--page-bg);
+      --page-bg: #f5f7fb;
+      --text: #172033;
+      --muted: #4a5872;
+      --surface: #fff;
+      --border: #d9e0ec;
+      --grid: #e4e8f0;
+      --table-head: #f8faff;
+      --table-hover: #f8faff;
+      --note-bg: #eaf1ff;
+      --note-border: #2d6cdf;
+      --blue-bar: #2d6cdf;
+      --amber-bar: #e49a25;
+      --error: #a32121;
+      --shadow: rgb(23 32 51 / 8%);
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page-bg: #0d1320;
+      --text: #f3f6fc;
+      --muted: #c0c9d8;
+      --surface: #151c2d;
+      --border: #36435b;
+      --grid: #37445b;
+      --table-head: #202a3e;
+      --table-hover: #202a3e;
+      --note-bg: #172b4d;
+      --note-border: #75a8ff;
+      --blue-bar: #75a8ff;
+      --amber-bar: #ffc857;
+      --error: #ff9a9a;
+      --shadow: rgb(0 0 0 / 24%);
     }
     body {
+      background: var(--page-bg);
       margin: 0;
       line-height: 1.5;
     }
@@ -22,6 +54,10 @@
       padding: 3rem 1.25rem;
     }
     header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
       margin-bottom: 2rem;
     }
     h1 {
@@ -38,15 +74,32 @@
     .lede {
       max-width: 48rem;
       margin: 0;
-      color: #4a5872;
+      color: var(--muted);
       font-size: 1.1rem;
+    }
+    .theme-toggle {
+      flex: 0 0 auto;
+      padding: 0.55rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      color: var(--text);
+      background: var(--surface);
+      font: inherit;
+      cursor: pointer;
+    }
+    .theme-toggle:hover {
+      border-color: var(--blue-bar);
+    }
+    .theme-toggle:focus-visible {
+      outline: 3px solid var(--blue-bar);
+      outline-offset: 2px;
     }
     .note {
       margin: 1.5rem 0 2rem;
       padding: 1rem 1.1rem;
-      border-left: 4px solid #2d6cdf;
+      border-left: 4px solid var(--note-border);
       border-radius: 0.25rem;
-      background: #eaf1ff;
+      background: var(--note-bg);
     }
     .note p {
       margin: 0;
@@ -54,13 +107,13 @@
     .report-section {
       margin: 2rem 0;
       padding: clamp(1rem, 3vw, 2rem);
-      border: 1px solid #d9e0ec;
+      border: 1px solid var(--border);
       border-radius: 0.75rem;
-      background: #fff;
-      box-shadow: 0 0.5rem 1.5rem rgb(23 32 51 / 8%);
+      background: var(--surface);
+      box-shadow: 0 0.5rem 1.5rem var(--shadow);
     }
     .answer {
-      color: #243754;
+      color: var(--muted);
       font-size: 1.08rem;
     }
     .chart-wrap {
@@ -75,36 +128,36 @@
       overflow: visible;
     }
     .chart-grid {
-      stroke: #e4e8f0;
+      stroke: var(--grid);
       stroke-width: 1;
     }
     .chart-axis,
     .chart-label {
-      fill: #4a5872;
+      fill: var(--muted);
       font-family: inherit;
       font-size: 12px;
     }
     .chart-value {
-      fill: #172033;
+      fill: var(--text);
       font-family: inherit;
       font-size: 12px;
       font-weight: 600;
     }
     .median-bar {
-      fill: #2d6cdf;
+      fill: var(--blue-bar);
     }
     .mean-bar {
-      fill: #2d6cdf;
+      fill: var(--blue-bar);
     }
     .all-price-median-bar {
-      fill: #e49a25;
+      fill: var(--amber-bar);
     }
     .legend {
       display: flex;
       flex-wrap: wrap;
       gap: 1rem;
       margin: 0.5rem 0 1rem;
-      color: #4a5872;
+      color: var(--muted);
       font-size: 0.9rem;
     }
     .legend span {
@@ -120,7 +173,7 @@
     }
     .table-details {
       margin-top: 1rem;
-      color: #4a5872;
+      color: var(--muted);
     }
     .table-details summary {
       width: fit-content;
@@ -129,7 +182,7 @@
     .table-wrap {
       overflow-x: auto;
       margin-top: 0.75rem;
-      border: 1px solid #d9e0ec;
+      border: 1px solid var(--border);
       border-radius: 0.5rem;
     }
     table {
@@ -139,17 +192,17 @@
     }
     caption {
       padding: 0.8rem 1rem;
-      color: #4a5872;
+      color: var(--muted);
       text-align: left;
     }
     th,
     td {
       padding: 0.65rem 1rem;
-      border-top: 1px solid #e4e8f0;
+      border-top: 1px solid var(--grid);
     }
     th {
-      color: #4a5872;
-      background: #f8faff;
+      color: var(--muted);
+      background: var(--table-head);
       font-size: 0.8rem;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -159,17 +212,17 @@
       text-align: right;
     }
     tbody tr:hover {
-      background: #f8faff;
+      background: var(--table-hover);
     }
     .status {
-      color: #4a5872;
+      color: var(--muted);
     }
     .error {
-      color: #a32121;
+      color: var(--error);
     }
     footer {
       margin-top: 2rem;
-      color: #65728a;
+      color: var(--muted);
       font-size: 0.85rem;
     }
     footer a {
@@ -178,6 +231,9 @@
     @media (max-width: 38rem) {
       main {
         padding: 2rem 0.8rem;
+      }
+      header {
+        flex-wrap: wrap;
       }
       .report-section {
         padding: 1rem 0.75rem;
@@ -188,8 +244,11 @@
 <body>
   <main>
     <header>
-      <h1>College-town home sales</h1>
-      <p class="lede">A report on sale prices across the cities and towns in the dataset. City means city and state together.</p>
+      <div>
+        <h1>College-town home sales</h1>
+        <p class="lede">A report on sale prices across the cities and towns in the dataset. City means city and state together.</p>
+      </div>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Switch to dark mode</button>
     </header>
 
     <section class="note" aria-label="Price rules">
@@ -264,6 +323,14 @@
       currency: "USD",
       minimumFractionDigits: 0,
       maximumFractionDigits: 2
+    });
+    const themeToggle = document.querySelector("#theme-toggle");
+
+    themeToggle.addEventListener("click", () => {
+      const isDark = document.documentElement.dataset.theme !== "dark";
+      document.documentElement.dataset.theme = isDark ? "dark" : "light";
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+      themeToggle.textContent = isDark ? "Switch to light mode" : "Switch to dark mode";
     });
 
     function parseCsv(text) {
