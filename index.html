@@ -476,14 +476,14 @@
         <h2 id="q8-title">Q8. Which city has the shortest median days on market in a selected price range?</h2>
         <div class="controls">
           <label class="control" for="q8-min-price">Minimum sale price
-            <input id="q8-min-price" type="number" min="10000" max="5000000" step="1000" value="10000">
+            <input id="q8-min-price" type="number" step="any" value="10000">
           </label>
           <label class="control" for="q8-max-price">Maximum sale price
-            <input id="q8-max-price" type="number" min="10000" max="5000000" step="1000" value="5000000">
+            <input id="q8-max-price" type="number" step="any" value="5000000">
           </label>
         </div>
         <p id="q8-answer" class="answer" aria-live="polite"></p>
-        <p>The selected price range is inclusive and must stay within the valid-price limits of $10,000 to $5,000,000. Only sales with both list and contract dates are used.</p>
+        <p>The selected price range is inclusive and is intersected with the valid-price limits of $10,000 to $5,000,000. Only sales with both list and contract dates are used.</p>
         <div class="chart-wrap">
           <svg id="q8-chart"></svg>
         </div>
@@ -537,7 +537,7 @@
             <select id="q10-campus"></select>
           </label>
           <label class="control" for="q10-budget">Maximum budget
-            <input id="q10-budget" type="number" min="0" step="1000" value="5000000">
+            <input id="q10-budget" type="number" min="0" step="any" value="5000000">
           </label>
           <label class="control" for="q10-beds">Minimum bedrooms
             <select id="q10-beds"></select>
@@ -1361,9 +1361,9 @@
           const maximum = Number(maxInput.value);
           const answer = document.querySelector("#q8-answer");
           answer.classList.remove("error");
-          if (!Number.isFinite(minimum) || !Number.isFinite(maximum) ||
-              minimum < minimumValidPrice || maximum > maximumValidPrice || minimum > maximum) {
-            answer.textContent = "Enter an inclusive price range between $10,000 and $5,000,000, with the minimum no greater than the maximum.";
+          if (minInput.value === "" || maxInput.value === "" ||
+              !Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum > maximum) {
+            answer.textContent = "Enter a complete inclusive price range with the minimum no greater than the maximum.";
             answer.classList.add("error");
             renderValueChart("#q8-chart", [], {
               ariaLabel: "No chart is available because the selected price range is invalid.",
@@ -1376,12 +1376,12 @@
             return;
           }
 
+          const validMinimum = Math.max(minimum, minimumValidPrice);
+          const validMaximum = Math.min(maximum, maximumValidPrice);
           const results = cityGroups.map((group) => {
             const values = group.records
-              .filter((record) => record.price >= minimum &&
-                record.price <= maximum &&
-                record.price >= minimumValidPrice &&
-                record.price <= maximumValidPrice)
+              .filter((record) => record.price >= validMinimum &&
+                record.price <= validMaximum)
               .map((record) => daysBetween(record.listDate, record.contractDate))
               .filter((value) => value !== null);
             return {
@@ -1461,7 +1461,7 @@
           const minBeds = Number(document.querySelector("#q10-beds").value);
           const answer = document.querySelector("#q10-answer");
           answer.classList.remove("error");
-          if (!Number.isFinite(budget) || budget < 0) {
+          if (budgetInput.value === "" || !Number.isFinite(budget) || budget < 0) {
             answer.textContent = "Enter a maximum budget of $0 or more.";
             answer.classList.add("error");
             renderValueChart("#q10-chart", [], {
