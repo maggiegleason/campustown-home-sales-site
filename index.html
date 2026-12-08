@@ -152,6 +152,22 @@
     .all-price-median-bar {
       fill: var(--amber-bar);
     }
+    .valid-mean-dot {
+      fill: var(--amber-bar);
+    }
+    .all-mean-dot {
+      fill: var(--blue-bar);
+    }
+    .rank-line {
+      stroke: var(--grid);
+      stroke-width: 2;
+    }
+    .change-positive {
+      fill: var(--blue-bar);
+    }
+    .change-negative {
+      fill: var(--amber-bar);
+    }
     .legend {
       display: flex;
       flex-wrap: wrap;
@@ -170,6 +186,14 @@
       width: 0.8rem;
       height: 0.8rem;
       border-radius: 0.15rem;
+    }
+    .swatch.mean-bar,
+    .swatch.all-mean-dot {
+      background: var(--blue-bar);
+    }
+    .swatch.all-price-median-bar,
+    .swatch.valid-mean-dot {
+      background: var(--amber-bar);
     }
     .table-details {
       margin-top: 1rem;
@@ -252,7 +276,7 @@
     </header>
 
     <section class="note" aria-label="Price rules">
-      <p><strong>Price rules:</strong> Q1 includes sale prices from $10,000 through $5,000,000, inclusive. Q2 uses every sale price, without a price rule.</p>
+      <p><strong>Price rules:</strong> Q1, Q3's filtered ranking and Q4 include sale prices from $10,000 through $5,000,000, inclusive. Q2 and Q3's all-rows ranking use every sale price, without a price rule.</p>
     </section>
 
     <p id="status" class="status" role="status">Loading sale data...</p>
@@ -298,6 +322,54 @@
                 <tr><th scope="col">City</th><th scope="col">Mean sale price</th><th scope="col">Median sale price</th><th scope="col">Mean above median</th></tr>
               </thead>
               <tbody id="q2-table"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="report-section" aria-labelledby="q3-title">
+        <h2 id="q3-title">Q3. How do city mean-price rankings change with a valid-price rule?</h2>
+        <p id="q3-answer" class="answer"></p>
+        <div class="legend" aria-label="Chart legend">
+          <span><i class="swatch mean-bar" aria-hidden="true"></i>All sale prices</span>
+          <span><i class="swatch all-price-median-bar" aria-hidden="true"></i>$10,000 to $5,000,000</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="q3-chart"></svg>
+        </div>
+        <details class="table-details">
+          <summary>View city mean-rank data table</summary>
+          <div class="table-wrap">
+            <table>
+              <caption>Mean-price ranks, where rank 1 is the highest mean. The filtered ranking includes prices from $10,000 to $5,000,000, inclusive.</caption>
+              <thead>
+                <tr><th scope="col">City</th><th scope="col">All-rows rank</th><th scope="col">Valid-price rank</th><th scope="col">Change</th></tr>
+              </thead>
+              <tbody id="q3-table"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="report-section" aria-labelledby="q4-title">
+        <h2 id="q4-title">Q4. How did median sale prices change by campus area from 2024 to 2025?</h2>
+        <p id="q4-answer" class="answer"></p>
+        <div class="legend" aria-label="Chart legend">
+          <span><i class="swatch mean-bar" aria-hidden="true"></i>Increase</span>
+          <span><i class="swatch all-price-median-bar" aria-hidden="true"></i>Decrease</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="q4-chart"></svg>
+        </div>
+        <details class="table-details">
+          <summary>View campus-area median data table</summary>
+          <div class="table-wrap">
+            <table>
+              <caption>Median sale prices for valid-price sales closed in 2024 and 2025, and the percent change from 2024 to 2025.</caption>
+              <thead>
+                <tr><th scope="col">Campus area</th><th scope="col">2024 median</th><th scope="col">2025 median</th><th scope="col">Percent change</th></tr>
+              </thead>
+              <tbody id="q4-table"></tbody>
             </table>
           </div>
         </details>
@@ -512,15 +584,145 @@
       });
     }
 
+    function renderRankChart(groups) {
+      const svg = document.querySelector("#q3-chart");
+      const top = 14;
+      const chartRowHeight = 34;
+      const height = top + groups.length * chartRowHeight + 48;
+      const axisY = top + groups.length * chartRowHeight;
+      const maximumRank = groups.length;
+      svg.setAttribute("viewBox", `0 0 ${chartWidth} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Slope chart comparing each city's mean-price rank using all sale prices and only prices from ten thousand to five million dollars. Rank 1 is highest.");
+
+      [1, Math.ceil(maximumRank / 2), maximumRank].forEach((rank) => {
+        const x = labelWidth + ((rank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
+        svg.append(svgElement("line", {
+          x1: x,
+          y1: top - 4,
+          x2: x,
+          y2: axisY,
+          class: "chart-grid"
+        }));
+        svg.append(svgElement("text", {
+          x,
+          y: axisY + 22,
+          "text-anchor": "middle",
+          class: "chart-axis"
+        }, `Rank ${rank}`));
+      });
+
+      groups.forEach((group, index) => {
+        const y = top + index * chartRowHeight;
+        const allX = labelWidth + ((group.allRank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
+        const validX = labelWidth + ((group.validRank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
+        svg.append(svgElement("text", {
+          x: labelWidth - 12,
+          y: y + 20,
+          "text-anchor": "end",
+          class: "chart-label"
+        }, cityLabel(group)));
+        svg.append(svgElement("line", {
+          x1: allX,
+          y1: y + 10,
+          x2: validX,
+          y2: y + 23,
+          class: "rank-line"
+        }));
+        svg.append(svgElement("circle", {
+          cx: allX,
+          cy: y + 10,
+          r: 5,
+          class: "all-mean-dot"
+        }));
+        svg.append(svgElement("circle", {
+          cx: validX,
+          cy: y + 23,
+          r: 5,
+          class: "valid-mean-dot"
+        }));
+        svg.append(svgElement("text", {
+          x: valueX,
+          y: y + 20,
+          class: "chart-value"
+        }, `${group.allRank} to ${group.validRank}`));
+      });
+    }
+
+    function renderCampusChangeChart(groups) {
+      const svg = document.querySelector("#q4-chart");
+      const chartWidth = 1150;
+      const labelWidth = 480;
+      const plotWidth = 470;
+      const top = 14;
+      const chartRowHeight = 36;
+      const height = top + groups.length * chartRowHeight + 44;
+      const axisY = top + groups.length * chartRowHeight;
+      const maximumChange = Math.ceil(Math.max(...groups.map((group) => Math.abs(group.percentChange))) / 10) * 10 || 10;
+      const centerX = labelWidth + plotWidth / 2;
+      const halfTicks = 2;
+      svg.setAttribute("viewBox", `0 0 ${chartWidth} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Diverging bar chart of percent change in median valid-price sale prices by campus area from 2024 to 2025.");
+
+      for (let tick = -halfTicks; tick <= halfTicks; tick += 1) {
+        const value = maximumChange * tick / halfTicks;
+        const x = centerX + plotWidth / 2 * tick / halfTicks;
+        svg.append(svgElement("line", {
+          x1: x,
+          y1: top - 4,
+          x2: x,
+          y2: axisY,
+          class: "chart-grid"
+        }));
+        svg.append(svgElement("text", {
+          x,
+          y: axisY + 22,
+          "text-anchor": "middle",
+          class: "chart-axis"
+        }, `${value.toFixed(0)}%`));
+      }
+
+      groups.forEach((group, index) => {
+        const y = top + index * chartRowHeight;
+        const barWidth = Math.abs(group.percentChange) / maximumChange * (plotWidth / 2);
+        const isIncrease = group.percentChange >= 0;
+        const barX = isIncrease ? centerX : centerX - barWidth;
+        const valueX = isIncrease ? centerX + barWidth + 8 : centerX - barWidth - 8;
+        svg.append(svgElement("text", {
+          x: labelWidth - 12,
+          y: y + 21,
+          "text-anchor": "end",
+          class: "chart-label"
+        }, group.university));
+        svg.append(svgElement("rect", {
+          x: barX,
+          y: y + 5,
+          width: barWidth,
+          height: 24,
+          rx: 3,
+          class: isIncrease ? "change-positive" : "change-negative"
+        }));
+        svg.append(svgElement("text", {
+          x: valueX,
+          y: y + 21,
+          "text-anchor": isIncrease ? "start" : "end",
+          class: "chart-value"
+        }, `${group.percentChange > 0 ? "+" : ""}${group.percentChange.toFixed(1)}%`));
+      });
+    }
+
     function appendCell(row, value) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.append(cell);
     }
 
-    function renderTables(groups) {
+    function renderTables(groups, campusGroups) {
       const q1Body = document.querySelector("#q1-table");
       const q2Body = document.querySelector("#q2-table");
+      const q3Body = document.querySelector("#q3-table");
+      const q4Body = document.querySelector("#q4-table");
 
       groups.forEach((group) => {
         const medianRow = document.createElement("tr");
@@ -534,6 +736,25 @@
         appendCell(meanMedianRow, formatCurrency(group.allMedian));
         appendCell(meanMedianRow, `${group.gapPercent.toFixed(1)}%`);
         q2Body.append(meanMedianRow);
+
+        const rankRow = document.createElement("tr");
+        appendCell(rankRow, cityLabel(group));
+        appendCell(rankRow, String(group.allRank));
+        appendCell(rankRow, String(group.validRank));
+        const rankChange = group.allRank - group.validRank;
+        appendCell(rankRow, rankChange === 0
+          ? "No change"
+          : `${Math.abs(rankChange)} ${rankChange > 0 ? "up" : "down"}`);
+        q3Body.append(rankRow);
+      });
+
+      campusGroups.forEach((group) => {
+        const row = document.createElement("tr");
+        appendCell(row, group.university);
+        appendCell(row, formatCurrency(group.median2024));
+        appendCell(row, formatCurrency(group.median2025));
+        appendCell(row, `${group.percentChange > 0 ? "+" : ""}${group.percentChange.toFixed(1)}%`);
+        q4Body.append(row);
       });
     }
 
@@ -551,11 +772,14 @@
         const cityIndex = headers.indexOf("city");
         const stateIndex = headers.indexOf("state");
         const priceIndex = headers.indexOf("sale_price");
-        if ([cityIndex, stateIndex, priceIndex].some((index) => index < 0)) {
-          throw new Error("The sale data is missing a required city, state, or sale_price column.");
+        const universityIndex = headers.indexOf("university");
+        const saleDateIndex = headers.indexOf("sale_date");
+        if ([cityIndex, stateIndex, priceIndex, universityIndex, saleDateIndex].some((index) => index < 0)) {
+          throw new Error("The sale data is missing a required city, state, sale_price, university, or sale_date column.");
         }
 
         const cities = new Map();
+        const campuses = new Map();
         rows.forEach((row) => {
           const price = Number(row[priceIndex]);
           if (!Number.isFinite(price)) {
@@ -571,6 +795,19 @@
             });
           }
           cities.get(key).prices.push(price);
+
+          const university = row[universityIndex];
+          if (!campuses.has(university)) {
+            campuses.set(university, { university, prices2024: [], prices2025: [] });
+          }
+          const saleYear = row[saleDateIndex].slice(0, 4);
+          if (price >= minimumValidPrice && price <= maximumValidPrice) {
+            if (saleYear === "2024") {
+              campuses.get(university).prices2024.push(price);
+            } else if (saleYear === "2025") {
+              campuses.get(university).prices2025.push(price);
+            }
+          }
         });
 
         const groups = [...cities.values()].map((group) => {
@@ -582,16 +819,44 @@
           }
           const allMedian = median(group.prices);
           const mean = group.prices.reduce((total, price) => total + price, 0) / group.prices.length;
+          const validMean = validPrices.reduce((total, price) => total + price, 0) / validPrices.length;
           return {
             ...group,
             validMedian: median(validPrices),
             allMedian,
             mean,
+            validMean,
             gapPercent: (mean - allMedian) / allMedian * 100
           };
         });
         const collator = new Intl.Collator("en-US");
         groups.sort((a, b) => collator.compare(cityLabel(a), cityLabel(b)));
+        const allRanked = [...groups].sort((a, b) => {
+          return b.mean - a.mean || collator.compare(cityLabel(a), cityLabel(b));
+        });
+        const validRanked = [...groups].sort((a, b) => {
+          return b.validMean - a.validMean || collator.compare(cityLabel(a), cityLabel(b));
+        });
+        allRanked.forEach((group, index) => {
+          group.allRank = index + 1;
+        });
+        validRanked.forEach((group, index) => {
+          group.validRank = index + 1;
+        });
+        const campusGroups = [...campuses.values()].map((group) => {
+          if (group.prices2024.length === 0 || group.prices2025.length === 0) {
+            throw new Error(`Not enough valid 2024 and 2025 sale prices to calculate a median for ${group.university}.`);
+          }
+          const median2024 = median(group.prices2024);
+          const median2025 = median(group.prices2025);
+          return {
+            ...group,
+            median2024,
+            median2025,
+            percentChange: (median2025 - median2024) / median2024 * 100
+          };
+        }).sort((a, b) => b.percentChange - a.percentChange || collator.compare(a.university, b.university));
+        const changedCities = groups.filter((group) => group.allRank !== group.validRank);
 
         const highestMedian = groups.reduce((highest, group) => {
           return group.validMedian > highest.validMedian ? group : highest;
@@ -611,9 +876,30 @@
         document.querySelector("#q2-explanation").textContent =
           `In ${cityLabel(largestGap)}, ${highSales.length} ${highSalesText} $5,000,000, including a ${formatCurrency(highestSale)} sale. These unusually high prices pull the arithmetic mean upward, while the median is much less affected by extreme values.`;
 
+        const rankChanges = changedCities.map((group) => {
+          const difference = Math.abs(group.allRank - group.validRank);
+          const direction = group.validRank < group.allRank ? "up" : "down";
+          return `${cityLabel(group)} ${direction} ${difference} ${difference === 1 ? "position" : "positions"}`;
+        });
+        document.querySelector("#q3-answer").textContent = rankChanges.length
+          ? `${rankChanges.join("; ")}. Ranks use descending city means, with rank 1 highest.`
+          : "No cities change rank when prices outside the valid range are excluded. Ranks use descending city means, with rank 1 highest.";
+
+        const largestIncrease = campusGroups.reduce((largest, group) => {
+          return group.percentChange > largest.percentChange ? group : largest;
+        });
+        const decreases = campusGroups.filter((group) => group.percentChange < 0);
+        const decreaseText = decreases.length
+          ? `Decreases occurred in ${decreases.map((group) => `${group.university} (${group.percentChange.toFixed(1)}%)`).join("; ")}.`
+          : "No campus areas had a decrease.";
+        document.querySelector("#q4-answer").textContent =
+          `${largestIncrease.university} had the largest increase, ${largestIncrease.percentChange.toFixed(1)}%. ${decreaseText}`;
+
         renderMedianChart(groups);
         renderMeanMedianChart(groups);
-        renderTables(groups);
+        renderRankChart(groups);
+        renderCampusChangeChart(campusGroups);
+        renderTables(groups, campusGroups);
         document.querySelector("#report").hidden = false;
         status.hidden = true;
       } catch (error) {
