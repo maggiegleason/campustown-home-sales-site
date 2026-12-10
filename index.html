@@ -158,6 +158,9 @@
       height: auto;
       overflow: visible;
     }
+    .chart-wrap svg.wide-chart {
+      min-width: 80rem;
+    }
     .chart-grid {
       stroke: var(--grid);
       stroke-width: 1;
@@ -175,6 +178,22 @@
       font-weight: 600;
     }
     .median-bar {
+      fill: var(--blue-bar);
+    }
+    .box-range,
+    .column-bar,
+    .histogram-bar {
+      fill: var(--blue-bar);
+    }
+    .box-whisker {
+      stroke: var(--muted);
+      stroke-width: 2;
+    }
+    .box-median {
+      stroke: var(--amber-bar);
+      stroke-width: 3;
+    }
+    .burden-dot {
       fill: var(--blue-bar);
     }
     .mean-bar {
@@ -235,6 +254,12 @@
     }
     .swatch.valid-price-median-bar,
     .swatch.valid-median-dot {
+      background: var(--amber-bar);
+    }
+    .swatch.box-range {
+      background: var(--blue-bar);
+    }
+    .swatch.box-median {
       background: var(--amber-bar);
     }
     .swatch.mean-bar {
@@ -435,17 +460,22 @@
       <section class="report-section" aria-labelledby="q5-title">
         <h2 id="q5-title">Q5. How long do homes take to go under contract in each campus area?</h2>
         <p id="q5-answer" class="answer"></p>
-        <p>Days on market is the number of days from list date to contract date. Only valid-price sales with both dates are included; blanks are not treated as zero.</p>
+        <p>Days on market is the number of days from list date to contract date. Only valid-price sales with both dates are included; blanks are not treated as zero. Each box spans the 25th to 75th percentiles, the center line is the median, and whiskers reach the furthest value within 1.5 times the interquartile range. The count of values outside the whiskers is shown for each campus area.</p>
+        <div class="legend" aria-label="Box plot legend">
+          <span><i class="swatch box-range" aria-hidden="true"></i>Middle 50% (Q1–Q3)</span>
+          <span><i class="swatch box-median" aria-hidden="true"></i>Median</span>
+          <span>Whiskers: within 1.5 × IQR</span>
+        </div>
         <div class="chart-wrap">
           <svg id="q5-chart"></svg>
         </div>
         <details class="table-details">
-          <summary>View campus-area days-on-market table</summary>
+          <summary>View campus-area box-plot statistics</summary>
           <div class="table-wrap">
             <table>
-              <caption>Median days from listing to contract and the number of sales with both dates.</caption>
+              <caption>Quartiles, median, whisker endpoints and outlier count for valid-price sales with both listing and contract dates.</caption>
               <thead>
-                <tr><th scope="col">Campus area</th><th scope="col">Median days on market</th><th scope="col">Sales used</th></tr>
+                <tr><th scope="col">Campus area</th><th scope="col">Q1</th><th scope="col">Median</th><th scope="col">Q3</th><th scope="col">Lower whisker</th><th scope="col">Upper whisker</th><th scope="col">Outliers</th><th scope="col">Sales used</th></tr>
               </thead>
               <tbody id="q5-table"></tbody>
             </table>
@@ -457,6 +487,10 @@
         <h2 id="q6-title">Q6. What share of sale prices goes to annual property tax in each campus area?</h2>
         <p id="q6-answer" class="answer"></p>
         <p>For each campus area, total annual tax is divided by total sale price. Included sales have a valid price and annual tax greater than $0 but less than 10% of the sale price.</p>
+        <div class="legend" aria-label="Chart legend">
+          <span><i class="swatch valid-mean-dot" aria-hidden="true"></i>Tax as a share of sale price</span>
+          <span><i class="swatch answer-swatch" aria-hidden="true"></i>Highest and lowest</span>
+        </div>
         <div class="chart-wrap">
           <svg id="q6-chart"></svg>
         </div>
@@ -576,6 +610,18 @@
         <div class="chart-wrap">
           <svg id="q10-chart"></svg>
         </div>
+        <details class="table-details">
+          <summary>View distance histogram bins</summary>
+          <div class="table-wrap">
+            <table>
+              <caption>Number of qualifying sales within each one-mile distance interval from campus; lower bound included, upper bound excluded.</caption>
+              <thead>
+                <tr><th scope="col">Distance from campus</th><th scope="col">Sales</th></tr>
+              </thead>
+              <tbody id="q10-table"></tbody>
+            </table>
+          </div>
+        </details>
       </section>
     </div>
 
@@ -654,6 +700,14 @@
       return sorted.length % 2 === 0
         ? (sorted[middle - 1] + sorted[middle]) / 2
         : sorted[middle];
+    }
+
+    function quantile(values, probability) {
+      const sorted = [...values].sort((a, b) => a - b);
+      const position = (sorted.length - 1) * probability;
+      const lower = Math.floor(position);
+      const upper = Math.ceil(position);
+      return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
     }
 
     function formatCurrency(value) {
@@ -915,6 +969,312 @@
           class: `chart-value${highlighted ? " chart-answer-label" : ""}`
         }, `${group.percentChange > 0 ? "+" : ""}${group.percentChange.toFixed(1)}%`));
       });
+    }
+
+    function renderBoxPlotChart(groups, highlightedLabels) {
+      const svg = document.querySelector("#q5-chart");
+      const width = 1500;
+      const labelWidth = 510;
+      const plotWidth = 600;
+      const statX = labelWidth + plotWidth + 24;
+      const top = 14;
+      const chartRowHeight = 38;
+      const height = top + groups.length * chartRowHeight + 48;
+      const maximum = Math.ceil(Math.max(...groups.map((group) => group.upperWhisker)) / 50) * 50 || 50;
+      const axisY = top + groups.length * chartRowHeight;
+      svg.replaceChildren();
+      svg.classList.add("wide-chart");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Horizontal box plots of days from listing to contract by campus area. Boxes show the 25th to 75th percentiles, center lines show medians, whiskers use the 1.5 times interquartile range rule, and outlier counts are listed.");
+      if (groups.length === 0) {
+        svg.append(svgElement("text", {
+          x: width / 2,
+          y: top + 20,
+          "text-anchor": "middle",
+          class: "chart-label"
+        }, "No sales have both a valid listing date and contract date."));
+        return;
+      }
+
+      for (let tick = 0; tick <= 4; tick += 1) {
+        const value = maximum * tick / 4;
+        const x = labelWidth + plotWidth * tick / 4;
+        svg.append(svgElement("line", {
+          x1: x,
+          y1: top - 4,
+          x2: x,
+          y2: axisY,
+          class: "chart-grid"
+        }));
+        svg.append(svgElement("text", {
+          x,
+          y: axisY + 22,
+          "text-anchor": "middle",
+          class: "chart-axis"
+        }, formatDays(value)));
+      }
+
+      groups.forEach((group, index) => {
+        const y = top + index * chartRowHeight;
+        const highlighted = highlightedLabels.has(group.university);
+        const scale = (value) => labelWidth + value / maximum * plotWidth;
+        const centerY = y + 18;
+        svg.append(svgElement("text", {
+          x: labelWidth - 12,
+          y: y + 22,
+          "text-anchor": "end",
+          class: `chart-label${highlighted ? " chart-answer-label" : ""}`
+        }, group.university));
+        svg.append(svgElement("line", {
+          x1: scale(group.lowerWhisker),
+          y1: centerY,
+          x2: scale(group.upperWhisker),
+          y2: centerY,
+          class: "box-whisker"
+        }));
+        [group.lowerWhisker, group.upperWhisker].forEach((value) => {
+          svg.append(svgElement("line", {
+            x1: scale(value),
+            y1: centerY - 7,
+            x2: scale(value),
+            y2: centerY + 7,
+            class: "box-whisker"
+          }));
+        });
+        svg.append(svgElement("rect", {
+          x: scale(group.q1),
+          y: centerY - 9,
+          width: Math.max(1, scale(group.q3) - scale(group.q1)),
+          height: 18,
+          class: `box-range${highlighted ? " answer-highlight-outline" : ""}`
+        }));
+        svg.append(svgElement("line", {
+          x1: scale(group.median),
+          y1: centerY - 10,
+          x2: scale(group.median),
+          y2: centerY + 10,
+          class: "box-median"
+        }));
+        svg.append(svgElement("text", {
+          x: statX,
+          y: y + 22,
+          class: `chart-value${highlighted ? " chart-answer-label" : ""}`
+        }, `Median ${formatDays(group.median)} · IQR ${formatDays(group.iqr)} · ${numberFormat.format(group.outliers)} outliers`));
+      });
+    }
+
+    function renderDotChart(groups, highlightedLabels) {
+      const svg = document.querySelector("#q6-chart");
+      const width = 1280;
+      const labelWidth = 540;
+      const plotWidth = 500;
+      const valueX = labelWidth + plotWidth + 18;
+      const top = 14;
+      const chartRowHeight = 34;
+      const height = top + groups.length * chartRowHeight + 44;
+      const maximum = Math.ceil(Math.max(...groups.map((group) => group.value), 0) * 2) / 2 || 0.5;
+      const axisY = top + groups.length * chartRowHeight;
+      svg.replaceChildren();
+      svg.classList.add("wide-chart");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Dot chart showing aggregated annual property tax as a percentage of aggregated sale price for each campus area.");
+      if (groups.length === 0) {
+        svg.append(svgElement("text", {
+          x: width / 2,
+          y: top + 20,
+          "text-anchor": "middle",
+          class: "chart-label"
+        }, "No sales meet the valid-price and tax filters."));
+        return;
+      }
+
+      for (let tick = 0; tick <= 4; tick += 1) {
+        const value = maximum * tick / 4;
+        const x = labelWidth + plotWidth * tick / 4;
+        svg.append(svgElement("line", {
+          x1: x,
+          y1: top - 4,
+          x2: x,
+          y2: axisY,
+          class: "chart-grid"
+        }));
+        svg.append(svgElement("text", {
+          x,
+          y: axisY + 22,
+          "text-anchor": "middle",
+          class: "chart-axis"
+        }, `${value.toFixed(2)}%`));
+      }
+
+      groups.forEach((group, index) => {
+        const y = top + index * chartRowHeight;
+        const highlighted = highlightedLabels.has(group.label);
+        const x = labelWidth + group.value / maximum * plotWidth;
+        svg.append(svgElement("text", {
+          x: labelWidth - 12,
+          y: y + 20,
+          "text-anchor": "end",
+          class: `chart-label${highlighted ? " chart-answer-label" : ""}`
+        }, group.label));
+        svg.append(svgElement("circle", {
+          cx: x,
+          cy: y + 15,
+          r: 7,
+          class: highlighted ? "answer-highlight" : "burden-dot"
+        }));
+        svg.append(svgElement("text", {
+          x: valueX,
+          y: y + 20,
+          class: `chart-value${highlighted ? " chart-answer-label" : ""}`
+        }, `${formatPercent(group.value)} · ${numberFormat.format(group.sales)} sales`));
+      });
+    }
+
+    function renderColumnChart(groups, options) {
+      const svg = document.querySelector(options.selector);
+      const width = 1100;
+      const height = 450;
+      const left = 72;
+      const right = 28;
+      const top = 24;
+      const bottom = 365;
+      const plotWidth = width - left - right;
+      const plotHeight = bottom - top;
+      const maximumValue = Math.max(...groups.map((group) => group.value), 0);
+      const roughStep = maximumValue / 4 || 1;
+      const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+      const normalizedStep = roughStep / magnitude;
+      const step = (normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 5 ? 5 : 10) * magnitude;
+      const maximum = step * 4;
+      const slotWidth = plotWidth / groups.length;
+      const barWidth = slotWidth * 0.62;
+      svg.replaceChildren();
+      svg.classList.add("wide-chart");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", options.ariaLabel);
+
+      for (let tick = 0; tick <= 4; tick += 1) {
+        const value = maximum * tick / 4;
+        const y = bottom - plotHeight * tick / 4;
+        svg.append(svgElement("line", {
+          x1: left,
+          y1: y,
+          x2: width - right,
+          y2: y,
+          class: "chart-grid"
+        }));
+        svg.append(svgElement("text", {
+          x: left - 12,
+          y: y + 4,
+          "text-anchor": "end",
+          class: "chart-axis"
+        }, numberFormat.format(value)));
+      }
+
+      groups.forEach((group, index) => {
+        const x = left + index * slotWidth + (slotWidth - barWidth) / 2;
+        const barHeight = group.value / maximum * plotHeight;
+        svg.append(svgElement("rect", {
+          x,
+          y: bottom - barHeight,
+          width: barWidth,
+          height: barHeight,
+          class: "column-bar"
+        }));
+        svg.append(svgElement("text", {
+          x: x + barWidth / 2,
+          y: bottom - barHeight - 7,
+          "text-anchor": "middle",
+          class: "chart-value"
+        }, numberFormat.format(group.value)));
+        svg.append(svgElement("text", {
+          x: left + index * slotWidth + slotWidth / 2,
+          y: bottom + 22,
+          "text-anchor": "middle",
+          class: "chart-axis"
+        }, group.label));
+      });
+      svg.append(svgElement("text", {
+        x: left + plotWidth / 2,
+        y: height - 12,
+        "text-anchor": "middle",
+        class: "chart-label"
+      }, "Month"));
+    }
+
+    function renderHistogramChart(bins) {
+      const svg = document.querySelector("#q10-chart");
+      const width = 1100;
+      const height = 450;
+      const left = 72;
+      const right = 28;
+      const top = 24;
+      const bottom = 365;
+      const plotWidth = width - left - right;
+      const plotHeight = bottom - top;
+      const maximum = Math.max(...bins.map((bin) => bin.count), 0) || 1;
+      const step = Math.ceil(maximum / 4) || 1;
+      const axisMaximum = step * 4;
+      const slotWidth = plotWidth / bins.length;
+      svg.replaceChildren();
+      svg.classList.add("wide-chart");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Histogram of miles from campus for homes that meet the selected campus, budget, bedroom minimum, and valid-price criteria. Each bin is one mile wide.");
+      if (bins.length === 0) {
+        svg.append(svgElement("text", {
+          x: width / 2,
+          y: top + 20,
+          "text-anchor": "middle",
+          class: "chart-label"
+        }, "No sales match these selections."));
+        return;
+      }
+
+      for (let tick = 0; tick <= 4; tick += 1) {
+        const value = axisMaximum * tick / 4;
+        const y = bottom - plotHeight * tick / 4;
+        svg.append(svgElement("line", {
+          x1: left,
+          y1: y,
+          x2: width - right,
+          y2: y,
+          class: "chart-grid"
+        }));
+        svg.append(svgElement("text", {
+          x: left - 12,
+          y: y + 4,
+          "text-anchor": "end",
+          class: "chart-axis"
+        }, numberFormat.format(value)));
+      }
+
+      bins.forEach((bin, index) => {
+        const x = left + index * slotWidth;
+        const barHeight = bin.count / axisMaximum * plotHeight;
+        svg.append(svgElement("rect", {
+          x: x + 1,
+          y: bottom - barHeight,
+          width: Math.max(1, slotWidth - 2),
+          height: barHeight,
+          class: "histogram-bar"
+        }));
+        svg.append(svgElement("text", {
+          x: x + slotWidth / 2,
+          y: bottom + 22,
+          "text-anchor": "middle",
+          class: "chart-axis"
+        }, bin.label));
+      });
+      svg.append(svgElement("text", {
+        x: left + plotWidth / 2,
+        y: height - 12,
+        "text-anchor": "middle",
+        class: "chart-label"
+      }, "Miles from campus (one-mile bins)"));
     }
 
     function renderValueChart(selector, groups, options) {
@@ -1235,39 +1595,57 @@
           const values = campus.records
             .map((record) => daysBetween(record.listDate, record.contractDate))
             .filter((value) => value !== null);
+          if (values.length === 0) {
+            return {
+              university: campus.university,
+              q1: null,
+              median: null,
+              q3: null,
+              iqr: null,
+              lowerWhisker: null,
+              upperWhisker: null,
+              outliers: 0,
+              sales: 0
+            };
+          }
+          const q1 = quantile(values, 0.25);
+          const q3 = quantile(values, 0.75);
+          const iqr = q3 - q1;
+          const lowerBound = q1 - 1.5 * iqr;
+          const upperBound = q3 + 1.5 * iqr;
+          const inliers = values.filter((value) => value >= lowerBound && value <= upperBound);
           return {
             university: campus.university,
-            median: values.length ? median(values) : null,
+            q1,
+            median: quantile(values, 0.5),
+            q3,
+            iqr,
+            lowerWhisker: Math.min(...inliers),
+            upperWhisker: Math.max(...inliers),
+            outliers: values.length - inliers.length,
             sales: values.length
           };
-        }).sort((a, b) => (b.median ?? -Infinity) - (a.median ?? -Infinity) ||
+        }).sort((a, b) => (b.iqr ?? -Infinity) - (a.iqr ?? -Infinity) ||
           collator.compare(a.university, b.university));
-        const campusDaysWithData = campusDays.filter((campus) => campus.median !== null);
+        const campusDaysWithData = campusDays.filter((campus) => campus.sales > 0);
         const q5AnswerLabels = new Set();
         if (campusDaysWithData.length > 0) {
-          const slowestValue = campusDaysWithData[0].median;
-          const fastestValue = campusDaysWithData[campusDaysWithData.length - 1].median;
-          const slowest = campusDaysWithData.filter((campus) => campus.median === slowestValue);
-          const fastest = campusDaysWithData.filter((campus) => campus.median === fastestValue);
-          [...slowest, ...fastest].forEach((campus) => q5AnswerLabels.add(campus.university));
+          const widestSpread = campusDaysWithData[0];
+          q5AnswerLabels.add(widestSpread.university);
           document.querySelector("#q5-answer").textContent =
-            `Slowest: ${slowest.map((campus) => campus.university).join(", ")} (${formatDays(slowestValue)} median). Fastest: ${fastest.map((campus) => campus.university).join(", ")} (${formatDays(fastestValue)} median).`;
+            `${widestSpread.university} has the widest middle-half spread: Q1 is ${formatDays(widestSpread.q1)} and Q3 is ${formatDays(widestSpread.q3)} (an IQR of ${formatDays(widestSpread.iqr)}); its median is ${formatDays(widestSpread.median)}.`;
         } else {
           document.querySelector("#q5-answer").textContent = "No sales have both a valid list date and contract date.";
         }
-        renderValueChart("#q5-chart", campusDaysWithData.map((campus) => ({
-          label: campus.university,
-          value: campus.median,
-          detail: `${numberFormat.format(campus.sales)} sales`
-        })), {
-          ariaLabel: "Median days on market by campus area, from listing to contract.",
-          formatAxis: (value) => formatDays(value),
-          formatValue: formatDays,
-          highlightedLabels: q5AnswerLabels
-        });
+        renderBoxPlotChart(campusDaysWithData, q5AnswerLabels);
         replaceTableRows("#q5-table", campusDays.map((campus) => [
           campus.university,
+          campus.median === null ? "N/A" : formatDays(campus.q1),
           campus.median === null ? "N/A" : formatDays(campus.median),
+          campus.median === null ? "N/A" : formatDays(campus.q3),
+          campus.median === null ? "N/A" : formatDays(campus.lowerWhisker),
+          campus.median === null ? "N/A" : formatDays(campus.upperWhisker),
+          numberFormat.format(campus.outliers),
           numberFormat.format(campus.sales)
         ]));
 
@@ -1303,16 +1681,11 @@
         } else {
           document.querySelector("#q6-answer").textContent = "No sales meet the valid-price and tax filters.";
         }
-        renderValueChart("#q6-chart", campusTaxWithData.map((campus) => ({
+        renderDotChart(campusTaxWithData.map((campus) => ({
           label: campus.university,
           value: campus.burden,
-          detail: `${numberFormat.format(campus.sales)} sales`
-        })), {
-          ariaLabel: "Total annual property tax as a percent of total sale price by campus area.",
-          formatAxis: (value) => `${value.toFixed(2)}%`,
-          formatValue: formatPercent,
-          highlightedLabels: q6AnswerLabels
-        });
+          sales: campus.sales
+        })), q6AnswerLabels);
         replaceTableRows("#q6-table", campusTax.map((campus) => [
           campus.university,
           formatCurrency(campus.totalTax),
@@ -1467,13 +1840,16 @@
           const monthly = counts.map((month) => ({
             label: new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" })
               .format(new Date(Date.UTC(2020, month.month, 1))),
+            shortLabel: new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" })
+              .format(new Date(Date.UTC(2020, month.month, 1))),
             value: month.sales,
-            detail: `${numberFormat.format(month.sales)} sales`
           }));
-          renderValueChart("#q9-chart", monthly, {
+          renderColumnChart(monthly.map((month) => ({
+            label: month.shortLabel,
+            value: month.value
+          })), {
+            selector: "#q9-chart",
             ariaLabel: `Monthly sales in ${city}, ${state} during ${selectedYear}, using only valid-price sales with sale dates.`,
-            formatAxis: (value) => numberFormat.format(value),
-            formatValue: (value) => numberFormat.format(value)
           });
           replaceTableRows("#q9-table", monthly.map((month) => [
             month.label,
@@ -1491,11 +1867,8 @@
           if (budgetInput.value === "" || !Number.isFinite(budget) || budget < 0) {
             answer.textContent = "Enter a maximum budget of $0 or more.";
             answer.classList.add("error");
-            renderValueChart("#q10-chart", [], {
-              ariaLabel: "No chart is available because the selected budget is invalid.",
-              formatAxis: (value) => `${value} miles`,
-              formatValue: (value) => `${value} miles`
-            });
+            renderHistogramChart([]);
+            replaceTableRows("#q10-table", []);
             return;
           }
 
@@ -1511,15 +1884,17 @@
           answer.textContent = matching.length
             ? `For ${campus}, the median distance is ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(distanceMedian)} miles, based on ${numberFormat.format(matching.length)} sales.`
             : `No valid-price sales in ${campus} meet the selected budget and bedroom minimum.`;
-          renderValueChart("#q10-chart", matching.length ? [{
-            label: campus,
-            value: distanceMedian,
-            detail: `${numberFormat.format(matching.length)} sales`
-          }] : [], {
-            ariaLabel: `Median miles to campus for qualifying homes in ${campus}.`,
-            formatAxis: (value) => `${value.toFixed(1)} mi`,
-            formatValue: (value) => `${value.toFixed(1)} miles`
+          const distances = matching.map((record) => record.milesToCampus);
+          const binCount = distances.length ? Math.floor(Math.max(...distances)) + 1 : 0;
+          const bins = Array.from({ length: binCount }, (_, index) => ({
+            label: `${index}-${index + 1} mi`,
+            count: 0
+          }));
+          distances.forEach((distance) => {
+            bins[Math.floor(distance)].count += 1;
           });
+          renderHistogramChart(bins);
+          replaceTableRows("#q10-table", bins.map((bin) => [bin.label, numberFormat.format(bin.count)]));
         }
 
         document.querySelector("#q7-beds").addEventListener("change", updateQ7);
