@@ -202,10 +202,6 @@
     .valid-price-median-bar {
       fill: var(--amber-bar);
     }
-    .answer-highlight-outline {
-      stroke: var(--answer-accent);
-      stroke-width: 3;
-    }
     .chart-answer-label {
       fill: var(--answer-accent);
       font-weight: 700;
@@ -219,10 +215,6 @@
     .rank-line {
       stroke: var(--grid);
       stroke-width: 2;
-    }
-    .answer-highlight-line {
-      stroke: var(--answer-accent);
-      stroke-width: 3;
     }
     .change-positive {
       fill: var(--blue-bar);
@@ -388,7 +380,6 @@
         <div class="legend" aria-label="Chart legend">
           <span><i class="swatch valid-mean-dot" aria-hidden="true"></i>Mean</span>
           <span><i class="swatch valid-median-dot" aria-hidden="true"></i>Median</span>
-          <span><i class="swatch answer-swatch" aria-hidden="true"></i>Answer city</span>
         </div>
         <div class="chart-wrap">
           <svg id="q2-chart"></svg>
@@ -413,7 +404,6 @@
         <div class="legend" aria-label="Chart legend">
           <span><i class="swatch valid-mean-dot" aria-hidden="true"></i>Mean rank</span>
           <span><i class="swatch valid-median-dot" aria-hidden="true"></i>Median rank</span>
-          <span><i class="swatch answer-swatch" aria-hidden="true"></i>Mean/median rank differs</span>
         </div>
         <div class="chart-wrap">
           <svg id="q3-chart"></svg>
@@ -489,7 +479,6 @@
         <p>For each campus area, total annual tax is divided by total sale price. Included sales have a valid price and annual tax greater than $0 but less than 10% of the sale price.</p>
         <div class="legend" aria-label="Chart legend">
           <span><i class="swatch valid-mean-dot" aria-hidden="true"></i>Tax as a share of sale price</span>
-          <span><i class="swatch answer-swatch" aria-hidden="true"></i>Highest and lowest</span>
         </div>
         <div class="chart-wrap">
           <svg id="q6-chart"></svg>
@@ -789,7 +778,7 @@
       });
     }
 
-    function renderMeanMedianChart(groups, highlightedLabels) {
+    function renderMeanMedianChart(groups) {
       const svg = document.querySelector("#q2-chart");
       const top = 14;
       const height = top + groups.length * rowHeight + 42;
@@ -807,19 +796,18 @@
         const centerY = y + 15;
         const meanX = labelWidth + group.mean / maximum * plotWidth;
         const medianX = labelWidth + group.validMedian / maximum * plotWidth;
-        const highlighted = highlightedLabels.has(cityLabel(group));
         svg.append(svgElement("text", {
           x: labelWidth - 12,
           y: y + 19,
           "text-anchor": "end",
-          class: `chart-label${highlighted ? " chart-answer-label" : ""}`
+          class: "chart-label"
         }, cityLabel(group)));
         svg.append(svgElement("line", {
           x1: Math.min(meanX, medianX),
           y1: centerY,
           x2: Math.max(meanX, medianX),
           y2: centerY,
-          class: `dumbbell-line${highlighted ? " answer-highlight-line" : ""}`
+          class: "dumbbell-line"
         }));
         svg.append(svgElement("circle", {
           cx: meanX,
@@ -836,17 +824,17 @@
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 12,
-          class: `chart-value${highlighted ? " chart-answer-label" : ""}`
+          class: "chart-value"
         }, `Mean ${formatCurrency(group.mean)}`));
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 27,
-          class: `chart-value${highlighted ? " chart-answer-label" : ""}`
+          class: "chart-value"
         }, `Median ${formatCurrency(group.validMedian)}`));
       });
     }
 
-    function renderRankChart(groups, highlightedLabels) {
+    function renderRankChart(groups) {
       const svg = document.querySelector("#q3-chart");
       const width = 1320;
       const meanX = 350;
@@ -881,38 +869,37 @@
       }
 
       groups.forEach((group) => {
-        const highlighted = highlightedLabels.has(cityLabel(group));
         const meanY = rankY(group.meanRank);
         const medianY = rankY(group.medianRank);
         svg.append(svgElement("text", {
           x: meanX - 14,
           y: meanY + 4,
           "text-anchor": "end",
-          class: `chart-label${highlighted ? " chart-answer-label" : ""}`
+          class: "chart-label"
         }, `${group.meanRank} · ${cityLabel(group)}`));
         svg.append(svgElement("line", {
           x1: meanX,
           y1: meanY,
           x2: medianX,
           y2: medianY,
-          class: `rank-line${highlighted ? " answer-highlight-line" : ""}`
+          class: "rank-line"
         }));
         svg.append(svgElement("circle", {
           cx: meanX,
           cy: meanY,
           r: 5,
-          class: `valid-mean-dot${highlighted ? " answer-highlight-outline" : ""}`
+          class: "valid-mean-dot"
         }));
         svg.append(svgElement("circle", {
           cx: medianX,
           cy: medianY,
           r: 5,
-          class: `valid-median-dot${highlighted ? " answer-highlight-outline" : ""}`
+          class: "valid-median-dot"
         }));
         svg.append(svgElement("text", {
           x: medianX + 14,
           y: medianY + 4,
-          class: `chart-value${highlighted ? " chart-answer-label" : ""}`
+          class: "chart-value"
         }, `${group.medianRank} · ${cityLabel(group)}`));
       });
     }
@@ -981,7 +968,7 @@
       });
     }
 
-    function renderBoxPlotChart(groups, highlightedLabels) {
+    function renderBoxPlotChart(groups) {
       const svg = document.querySelector("#q5-chart");
       const width = 1500;
       const labelWidth = 510;
@@ -1027,14 +1014,13 @@
 
       groups.forEach((group, index) => {
         const y = top + index * chartRowHeight;
-        const highlighted = highlightedLabels.has(group.university);
         const scale = (value) => labelWidth + value / maximum * plotWidth;
         const centerY = y + 18;
         svg.append(svgElement("text", {
           x: labelWidth - 12,
           y: y + 22,
           "text-anchor": "end",
-          class: `chart-label${highlighted ? " chart-answer-label" : ""}`
+          class: "chart-label"
         }, group.university));
         svg.append(svgElement("line", {
           x1: scale(group.lowerWhisker),
@@ -1057,7 +1043,7 @@
           y: centerY - 9,
           width: Math.max(1, scale(group.q3) - scale(group.q1)),
           height: 18,
-          class: `box-range${highlighted ? " answer-highlight-outline" : ""}`
+          class: "box-range"
         }));
         svg.append(svgElement("line", {
           x1: scale(group.median),
@@ -1069,12 +1055,12 @@
         svg.append(svgElement("text", {
           x: statX,
           y: y + 22,
-          class: `chart-value${highlighted ? " chart-answer-label" : ""}`
+          class: "chart-value"
         }, `Median ${formatDays(group.median)} · IQR ${formatDays(group.iqr)} · ${numberFormat.format(group.outliers)} outliers`));
       });
     }
 
-    function renderDotChart(groups, highlightedLabels) {
+    function renderDotChart(groups) {
       const svg = document.querySelector("#q6-chart");
       const width = 1280;
       const labelWidth = 540;
@@ -1120,24 +1106,23 @@
 
       groups.forEach((group, index) => {
         const y = top + index * chartRowHeight;
-        const highlighted = highlightedLabels.has(group.label);
         const x = labelWidth + group.value / maximum * plotWidth;
         svg.append(svgElement("text", {
           x: labelWidth - 12,
           y: y + 20,
           "text-anchor": "end",
-          class: `chart-label${highlighted ? " chart-answer-label" : ""}`
+          class: "chart-label"
         }, group.label));
         svg.append(svgElement("circle", {
           cx: x,
           cy: y + 15,
           r: 7,
-          class: highlighted ? "answer-highlight" : "burden-dot"
+          class: "burden-dot"
         }));
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 20,
-          class: `chart-value${highlighted ? " chart-answer-label" : ""}`
+          class: "chart-value"
         }, `${formatPercent(group.value)} · ${numberFormat.format(group.sales)} sales`));
       });
     }
@@ -1638,16 +1623,14 @@
         }).sort((a, b) => (b.iqr ?? -Infinity) - (a.iqr ?? -Infinity) ||
           collator.compare(a.university, b.university));
         const campusDaysWithData = campusDays.filter((campus) => campus.sales > 0);
-        const q5AnswerLabels = new Set();
         if (campusDaysWithData.length > 0) {
           const widestSpread = campusDaysWithData[0];
-          q5AnswerLabels.add(widestSpread.university);
           document.querySelector("#q5-answer").textContent =
             `${widestSpread.university} has the widest middle-half spread: Q1 is ${formatDays(widestSpread.q1)} and Q3 is ${formatDays(widestSpread.q3)} (an IQR of ${formatDays(widestSpread.iqr)}); its median is ${formatDays(widestSpread.median)}.`;
         } else {
           document.querySelector("#q5-answer").textContent = "No sales have both a valid list date and contract date.";
         }
-        renderBoxPlotChart(campusDaysWithData, q5AnswerLabels);
+        renderBoxPlotChart(campusDaysWithData);
         replaceTableRows("#q5-table", campusDays.map((campus) => [
           campus.university,
           campus.median === null ? "N/A" : formatDays(campus.q1),
@@ -1679,13 +1662,11 @@
         }).sort((a, b) => (b.burden ?? -Infinity) - (a.burden ?? -Infinity) ||
           collator.compare(a.university, b.university));
         const campusTaxWithData = campusTax.filter((campus) => campus.burden !== null);
-        const q6AnswerLabels = new Set();
         if (campusTaxWithData.length > 0) {
           const highestBurden = campusTaxWithData[0].burden;
           const lowestBurden = campusTaxWithData[campusTaxWithData.length - 1].burden;
           const highestTax = campusTaxWithData.filter((campus) => campus.burden === highestBurden);
           const lowestTax = campusTaxWithData.filter((campus) => campus.burden === lowestBurden);
-          [...highestTax, ...lowestTax].forEach((campus) => q6AnswerLabels.add(campus.university));
           document.querySelector("#q6-answer").textContent =
             `Highest burden: ${highestTax.map((campus) => campus.university).join(", ")} (${formatPercent(highestBurden)}). Lowest: ${lowestTax.map((campus) => campus.university).join(", ")} (${formatPercent(lowestBurden)}).`;
         } else {
@@ -1695,7 +1676,7 @@
           label: campus.university,
           value: campus.burden,
           sales: campus.sales
-        })), q6AnswerLabels);
+        })));
         replaceTableRows("#q6-table", campusTax.map((campus) => [
           campus.university,
           formatCurrency(campus.totalTax),
@@ -1921,8 +1902,8 @@
         updateQ10();
 
         renderMedianChart(groups, new Set([cityLabel(highestMedian)]));
-        renderMeanMedianChart(groups, new Set([cityLabel(largestGap)]));
-        renderRankChart(groups, new Set(changedCities.map(cityLabel)));
+        renderMeanMedianChart(groups);
+        renderRankChart(groups);
         renderCampusChangeChart(campusGroups, new Set([largestIncrease.university]));
         renderTables(groups, campusGroups);
         document.querySelector("#report").hidden = false;
