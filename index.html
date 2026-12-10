@@ -180,7 +180,7 @@
     .mean-bar {
       fill: var(--blue-bar);
     }
-    .all-price-median-bar {
+    .valid-price-median-bar {
       fill: var(--amber-bar);
     }
     .answer-highlight-outline {
@@ -191,10 +191,10 @@
       fill: var(--answer-accent);
       font-weight: 700;
     }
-    .valid-mean-dot {
+    .valid-median-dot {
       fill: var(--amber-bar);
     }
-    .all-mean-dot {
+    .valid-mean-dot {
       fill: var(--blue-bar);
     }
     .rank-line {
@@ -233,12 +233,17 @@
       height: 0.8rem;
       border-radius: 0.15rem;
     }
-    .swatch.mean-bar,
-    .swatch.all-mean-dot {
+    .swatch.valid-price-median-bar,
+    .swatch.valid-median-dot {
+      background: var(--amber-bar);
+    }
+    .swatch.mean-bar {
       background: var(--blue-bar);
     }
-    .swatch.all-price-median-bar,
     .swatch.valid-mean-dot {
+      background: var(--blue-bar);
+    }
+    .swatch.change-negative {
       background: var(--amber-bar);
     }
     .swatch.answer-swatch {
@@ -325,7 +330,7 @@
     </header>
 
     <section class="note" aria-label="Price rules">
-      <p><strong>Price rules:</strong> Q1, Q3's filtered ranking and Q4 include sale prices from $10,000 through $5,000,000, inclusive. Q2 and Q3's all-rows ranking use every sale price, without a price rule.</p>
+      <p><strong>Price rule:</strong> Every result in Q1-Q10 uses only sales with a sale price from $10,000 through $5,000,000, inclusive. City means city and state together, for example “Champaign, IL”.</p>
     </section>
 
     <p id="status" class="status" role="status">Loading sale data...</p>
@@ -354,10 +359,10 @@
       <section class="report-section" aria-labelledby="q2-title">
         <h2 id="q2-title">Q2. Which city's mean is furthest above its median?</h2>
         <p id="q2-answer" class="answer"></p>
-        <p id="q2-explanation"></p>
+        <p>Comparing mean and median shows how the valid-price sales are distributed within each city.</p>
         <div class="legend" aria-label="Chart legend">
           <span><i class="swatch mean-bar" aria-hidden="true"></i>Mean</span>
-          <span><i class="swatch all-price-median-bar" aria-hidden="true"></i>Median</span>
+          <span><i class="swatch valid-price-median-bar" aria-hidden="true"></i>Median</span>
           <span><i class="swatch answer-swatch" aria-hidden="true"></i>Answer city</span>
         </div>
         <div class="chart-wrap">
@@ -367,9 +372,9 @@
           <summary>View mean and median data table</summary>
           <div class="table-wrap">
             <table>
-              <caption>Mean and median sale prices using all rows, with no price rule.</caption>
+              <caption>Mean, median and mean-over-median gap using only valid-price sales.</caption>
               <thead>
-                <tr><th scope="col">City</th><th scope="col">Mean sale price</th><th scope="col">Median sale price</th><th scope="col">Mean above median</th></tr>
+                <tr><th scope="col">City</th><th scope="col">Mean sale price</th><th scope="col">Median sale price</th><th scope="col">Mean above median (%)</th></tr>
               </thead>
               <tbody id="q2-table"></tbody>
             </table>
@@ -378,12 +383,12 @@
       </section>
 
       <section class="report-section" aria-labelledby="q3-title">
-        <h2 id="q3-title">Q3. How do city mean-price rankings change with a valid-price rule?</h2>
+        <h2 id="q3-title">Q3. How do city mean and median price rankings compare?</h2>
         <p id="q3-answer" class="answer"></p>
         <div class="legend" aria-label="Chart legend">
-          <span><i class="swatch mean-bar" aria-hidden="true"></i>All sale prices</span>
-          <span><i class="swatch all-price-median-bar" aria-hidden="true"></i>$10,000 to $5,000,000</span>
-          <span><i class="swatch answer-swatch" aria-hidden="true"></i>Rank changed</span>
+          <span><i class="swatch mean-bar" aria-hidden="true"></i>Mean</span>
+          <span><i class="swatch valid-median-dot" aria-hidden="true"></i>Median</span>
+          <span><i class="swatch answer-swatch" aria-hidden="true"></i>Mean/median rank differs</span>
         </div>
         <div class="chart-wrap">
           <svg id="q3-chart"></svg>
@@ -392,9 +397,9 @@
           <summary>View city mean-rank data table</summary>
           <div class="table-wrap">
             <table>
-              <caption>Mean-price ranks, where rank 1 is the highest mean. The filtered ranking includes prices from $10,000 to $5,000,000, inclusive.</caption>
+              <caption>Mean and median ranks use only sales priced from $10,000 to $5,000,000, inclusive. Rank 1 is highest.</caption>
               <thead>
-                <tr><th scope="col">City</th><th scope="col">All-rows rank</th><th scope="col">Valid-price rank</th><th scope="col">Change</th></tr>
+                <tr><th scope="col">City</th><th scope="col">Mean rank</th><th scope="col">Median rank</th><th scope="col">Difference</th></tr>
               </thead>
               <tbody id="q3-table"></tbody>
             </table>
@@ -407,7 +412,7 @@
         <p id="q4-answer" class="answer"></p>
         <div class="legend" aria-label="Chart legend">
           <span><i class="swatch mean-bar" aria-hidden="true"></i>Increase</span>
-          <span><i class="swatch all-price-median-bar" aria-hidden="true"></i>Decrease</span>
+          <span><i class="swatch change-negative" aria-hidden="true"></i>Decrease</span>
           <span><i class="swatch answer-swatch" aria-hidden="true"></i>Largest increase</span>
         </div>
         <div class="chart-wrap">
@@ -430,7 +435,7 @@
       <section class="report-section" aria-labelledby="q5-title">
         <h2 id="q5-title">Q5. How long do homes take to go under contract in each campus area?</h2>
         <p id="q5-answer" class="answer"></p>
-        <p>Days on market is the number of days from list date to contract date. Only sales with both dates are included; blanks are not treated as zero.</p>
+        <p>Days on market is the number of days from list date to contract date. Only valid-price sales with both dates are included; blanks are not treated as zero.</p>
         <div class="chart-wrap">
           <svg id="q5-chart"></svg>
         </div>
@@ -535,7 +540,7 @@
           </label>
         </div>
         <p id="q9-answer" class="answer" aria-live="polite"></p>
-        <p>All rows with a sale date are included, including sales with prices outside the valid-price range.</p>
+        <p>Only valid-price sales with a recorded sale date are included.</p>
         <div class="chart-wrap">
           <svg id="q9-chart"></svg>
         </div>
@@ -734,10 +739,10 @@
       const svg = document.querySelector("#q2-chart");
       const top = 14;
       const height = top + groups.length * rowHeight + 42;
-      const maximum = Math.ceil(Math.max(...groups.flatMap((group) => [group.mean, group.allMedian])) / 100000) * 100000;
+      const maximum = Math.ceil(Math.max(...groups.flatMap((group) => [group.mean, group.validMedian])) / 100000) * 100000;
       svg.setAttribute("viewBox", `0 0 ${chartWidth} ${height}`);
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", "Paired horizontal bar chart comparing each city's mean and median sale price, using all sales with no price rule.");
+      svg.setAttribute("aria-label", "Paired horizontal bar chart comparing each city's mean and median sale price, using only valid-price sales.");
 
       chartAxis(svg, maximum, top, groups.length, (value) => {
         return value === 0 ? "$0" : `$${numberFormat.format(value / 1000)}k`;
@@ -746,7 +751,7 @@
       groups.forEach((group, index) => {
         const y = top + index * rowHeight;
         const meanWidth = group.mean / maximum * plotWidth;
-        const medianWidth = group.allMedian / maximum * plotWidth;
+        const medianWidth = group.validMedian / maximum * plotWidth;
         svg.append(svgElement("text", {
           x: labelWidth - 12,
           y: y + 19,
@@ -767,7 +772,7 @@
           width: medianWidth,
           height: 11,
           rx: 2,
-          class: `all-price-median-bar${highlightedLabels.has(cityLabel(group)) ? " answer-highlight-outline" : ""}`
+          class: `valid-price-median-bar${highlightedLabels.has(cityLabel(group)) ? " answer-highlight-outline" : ""}`
         }));
         svg.append(svgElement("text", {
           x: valueX,
@@ -778,7 +783,7 @@
           x: valueX,
           y: y + 27,
           class: `chart-value${highlightedLabels.has(cityLabel(group)) ? " chart-answer-label" : ""}`
-        }, formatCurrency(group.allMedian)));
+        }, formatCurrency(group.validMedian)));
       });
     }
 
@@ -791,7 +796,7 @@
       const maximumRank = groups.length;
       svg.setAttribute("viewBox", `0 0 ${chartWidth} ${height}`);
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", "Slope chart comparing each city's mean-price rank using all sale prices and only prices from ten thousand to five million dollars. Rank 1 is highest.");
+      svg.setAttribute("aria-label", "Slope chart comparing each city's mean and median sale-price ranks using only prices from ten thousand to five million dollars. Rank 1 is highest.");
 
       [1, Math.ceil(maximumRank / 2), maximumRank].forEach((rank) => {
         const x = labelWidth + ((rank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
@@ -813,8 +818,8 @@
       groups.forEach((group, index) => {
         const y = top + index * chartRowHeight;
         const highlighted = highlightedLabels.has(cityLabel(group));
-        const allX = labelWidth + ((group.allRank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
-        const validX = labelWidth + ((group.validRank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
+        const meanX = labelWidth + ((group.meanRank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
+        const medianX = labelWidth + ((group.medianRank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
         svg.append(svgElement("text", {
           x: labelWidth - 12,
           y: y + 20,
@@ -822,29 +827,29 @@
           class: `chart-label${highlighted ? " chart-answer-label" : ""}`
         }, cityLabel(group)));
         svg.append(svgElement("line", {
-          x1: allX,
+          x1: meanX,
           y1: y + 10,
-          x2: validX,
+          x2: medianX,
           y2: y + 23,
           class: `rank-line${highlighted ? " answer-highlight-line" : ""}`
         }));
         svg.append(svgElement("circle", {
-          cx: allX,
+          cx: meanX,
           cy: y + 10,
           r: 5,
-          class: `all-mean-dot${highlighted ? " answer-highlight" : ""}`
+          class: `valid-mean-dot${highlighted ? " answer-highlight" : ""}`
         }));
         svg.append(svgElement("circle", {
-          cx: validX,
+          cx: medianX,
           cy: y + 23,
           r: 5,
-          class: `valid-mean-dot${highlighted ? " answer-highlight" : ""}`
+          class: `valid-median-dot${highlighted ? " answer-highlight" : ""}`
         }));
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 20,
           class: `chart-value${highlighted ? " chart-answer-label" : ""}`
-        }, `${group.allRank} to ${group.validRank}`));
+        }, `${group.meanRank} to ${group.medianRank}`));
       });
     }
 
@@ -1042,18 +1047,18 @@
         const meanMedianRow = document.createElement("tr");
         appendCell(meanMedianRow, cityLabel(group));
         appendCell(meanMedianRow, formatCurrency(group.mean));
-        appendCell(meanMedianRow, formatCurrency(group.allMedian));
+        appendCell(meanMedianRow, formatCurrency(group.validMedian));
         appendCell(meanMedianRow, `${group.gapPercent.toFixed(1)}%`);
         q2Body.append(meanMedianRow);
 
         const rankRow = document.createElement("tr");
         appendCell(rankRow, cityLabel(group));
-        appendCell(rankRow, String(group.allRank));
-        appendCell(rankRow, String(group.validRank));
-        const rankChange = group.allRank - group.validRank;
-        appendCell(rankRow, rankChange === 0
+        appendCell(rankRow, String(group.meanRank));
+        appendCell(rankRow, String(group.medianRank));
+        const rankDifference = group.meanRank - group.medianRank;
+        appendCell(rankRow, rankDifference === 0
           ? "No change"
-          : `${Math.abs(rankChange)} ${rankChange > 0 ? "up" : "down"}`);
+          : `${Math.abs(rankDifference)} ${rankDifference > 0 ? "ranks lower" : "ranks higher"}`);
         q3Body.append(rankRow);
       });
 
@@ -1100,6 +1105,9 @@
           const price = Number(row[columnIndexes.sale_price]);
           if (!Number.isFinite(price)) {
             throw new Error("The sale data contains an invalid sale price.");
+          }
+          if (price < minimumValidPrice || price > maximumValidPrice) {
+            return;
           }
 
           const beds = Number(row[columnIndexes.beds]);
@@ -1151,37 +1159,31 @@
         });
 
         const groups = [...cities.values()].map((group) => {
-          const validPrices = group.prices.filter((price) => {
-            return price >= minimumValidPrice && price <= maximumValidPrice;
-          });
-          if (validPrices.length === 0) {
+          if (group.prices.length === 0) {
             throw new Error(`No valid sale prices were found for ${cityLabel(group)}.`);
           }
-          const allMedian = median(group.prices);
           const mean = group.prices.reduce((total, price) => total + price, 0) / group.prices.length;
-          const validMean = validPrices.reduce((total, price) => total + price, 0) / validPrices.length;
+          const validMedian = median(group.prices);
           return {
             ...group,
-            validMedian: median(validPrices),
-            allMedian,
+            validMedian,
             mean,
-            validMean,
-            gapPercent: (mean - allMedian) / allMedian * 100
+            gapPercent: (mean - validMedian) / validMedian * 100
           };
         });
         const collator = new Intl.Collator("en-US");
         groups.sort((a, b) => collator.compare(cityLabel(a), cityLabel(b)));
-        const allRanked = [...groups].sort((a, b) => {
+        const meanRanked = [...groups].sort((a, b) => {
           return b.mean - a.mean || collator.compare(cityLabel(a), cityLabel(b));
         });
-        const validRanked = [...groups].sort((a, b) => {
-          return b.validMean - a.validMean || collator.compare(cityLabel(a), cityLabel(b));
+        const medianRanked = [...groups].sort((a, b) => {
+          return b.validMedian - a.validMedian || collator.compare(cityLabel(a), cityLabel(b));
         });
-        allRanked.forEach((group, index) => {
-          group.allRank = index + 1;
+        meanRanked.forEach((group, index) => {
+          group.meanRank = index + 1;
         });
-        validRanked.forEach((group, index) => {
-          group.validRank = index + 1;
+        medianRanked.forEach((group, index) => {
+          group.medianRank = index + 1;
         });
         const campusGroups = [...campuses.values()].map((group) => {
           if (group.prices2024.length === 0 || group.prices2025.length === 0) {
@@ -1196,7 +1198,7 @@
             percentChange: (median2025 - median2024) / median2024 * 100
           };
         }).sort((a, b) => b.percentChange - a.percentChange || collator.compare(a.university, b.university));
-        const changedCities = groups.filter((group) => group.allRank !== group.validRank);
+        const changedCities = groups.filter((group) => group.meanRank !== group.medianRank);
 
         const highestMedian = groups.reduce((highest, group) => {
           return group.validMedian > highest.validMedian ? group : highest;
@@ -1208,22 +1210,15 @@
         document.querySelector("#q1-answer").textContent =
           `${cityLabel(highestMedian)} has the highest median sale price at ${formatCurrency(highestMedian.validMedian)} among sales from $10,000 to $5,000,000.`;
         document.querySelector("#q2-answer").textContent =
-          `${cityLabel(largestGap)} has the largest mean-over-median gap: its mean is ${largestGap.gapPercent.toFixed(1)}% above its median (${formatCurrency(largestGap.mean)} vs. ${formatCurrency(largestGap.allMedian)}), using all sales.`;
-
-        const highSales = largestGap.prices.filter((price) => price > maximumValidPrice);
-        const highestSale = Math.max(...largestGap.prices);
-        const highSalesText = highSales.length === 1 ? "sale exceeds" : "sales exceed";
-        document.querySelector("#q2-explanation").textContent =
-          `In ${cityLabel(largestGap)}, ${highSales.length} ${highSalesText} $5,000,000, including a ${formatCurrency(highestSale)} sale. These unusually high prices pull the arithmetic mean upward, while the median is much less affected by extreme values.`;
+          `${cityLabel(largestGap)} has the largest mean-over-median gap: its mean is ${largestGap.gapPercent.toFixed(1)}% above its median (${formatCurrency(largestGap.mean)} vs. ${formatCurrency(largestGap.validMedian)}), using only valid-price sales.`;
 
         const rankChanges = changedCities.map((group) => {
-          const difference = Math.abs(group.allRank - group.validRank);
-          const direction = group.validRank < group.allRank ? "up" : "down";
-          return `${cityLabel(group)} ${direction} ${difference} ${difference === 1 ? "position" : "positions"}`;
+          const difference = Math.abs(group.meanRank - group.medianRank);
+          return `${cityLabel(group)} has a mean rank ${difference} ${difference === 1 ? "position" : "positions"} ${group.meanRank < group.medianRank ? "above" : "below"} its median rank`;
         });
         document.querySelector("#q3-answer").textContent = rankChanges.length
-          ? `${rankChanges.join("; ")}. Ranks use descending city means, with rank 1 highest.`
-          : "No cities change rank when prices outside the valid range are excluded. Ranks use descending city means, with rank 1 highest.";
+          ? `${rankChanges.join("; ")}. Both rankings use only valid-price sales, with rank 1 highest.`
+          : "City mean and median rankings match. Both rankings use only valid-price sales, with rank 1 highest.";
 
         const largestIncrease = campusGroups.reduce((largest, group) => {
           return group.percentChange > largest.percentChange ? group : largest;
@@ -1425,7 +1420,7 @@
           const ranked = results.filter((result) => result.sales > 0)
             .sort((a, b) => a.median - b.median || collator.compare(a.label, b.label));
           answer.textContent = ranked.length
-            ? `${ranked[0].label} has the shortest median days on market at ${formatDays(ranked[0].median)} (${numberFormat.format(ranked[0].sales)} sales used) for prices from ${formatCurrency(minimum)} to ${formatCurrency(maximum)}.`
+            ? `${ranked[0].label} has the shortest median days on market at ${formatDays(ranked[0].median)} (${numberFormat.format(ranked[0].sales)} sales used) for valid prices from ${formatCurrency(validMinimum)} to ${formatCurrency(validMaximum)}.`
             : `No sales with both listing and contract dates fall in the selected price range.`;
           renderValueChart("#q8-chart", ranked.map((result) => ({
             label: result.label,
@@ -1476,7 +1471,7 @@
             detail: `${numberFormat.format(month.sales)} sales`
           }));
           renderValueChart("#q9-chart", monthly, {
-            ariaLabel: `Monthly sales in ${city}, ${state} during ${selectedYear}, including all rows with sale dates.`,
+            ariaLabel: `Monthly sales in ${city}, ${state} during ${selectedYear}, using only valid-price sales with sale dates.`,
             formatAxis: (value) => numberFormat.format(value),
             formatValue: (value) => numberFormat.format(value)
           });
