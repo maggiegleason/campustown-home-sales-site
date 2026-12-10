@@ -252,7 +252,6 @@
       height: 0.8rem;
       border-radius: 0.15rem;
     }
-    .swatch.valid-price-median-bar,
     .swatch.valid-median-dot {
       background: var(--amber-bar);
     }
@@ -262,11 +261,12 @@
     .swatch.box-median {
       background: var(--amber-bar);
     }
-    .swatch.mean-bar {
-      background: var(--blue-bar);
-    }
     .swatch.valid-mean-dot {
       background: var(--blue-bar);
+    }
+    .dumbbell-line {
+      stroke: var(--grid);
+      stroke-width: 2;
     }
     .swatch.change-negative {
       background: var(--amber-bar);
@@ -386,8 +386,8 @@
         <p id="q2-answer" class="answer"></p>
         <p>Comparing mean and median shows how the valid-price sales are distributed within each city.</p>
         <div class="legend" aria-label="Chart legend">
-          <span><i class="swatch mean-bar" aria-hidden="true"></i>Mean</span>
-          <span><i class="swatch valid-price-median-bar" aria-hidden="true"></i>Median</span>
+          <span><i class="swatch valid-mean-dot" aria-hidden="true"></i>Mean</span>
+          <span><i class="swatch valid-median-dot" aria-hidden="true"></i>Median</span>
           <span><i class="swatch answer-swatch" aria-hidden="true"></i>Answer city</span>
         </div>
         <div class="chart-wrap">
@@ -411,8 +411,8 @@
         <h2 id="q3-title">Q3. How do city mean and median price rankings compare?</h2>
         <p id="q3-answer" class="answer"></p>
         <div class="legend" aria-label="Chart legend">
-          <span><i class="swatch mean-bar" aria-hidden="true"></i>Mean</span>
-          <span><i class="swatch valid-median-dot" aria-hidden="true"></i>Median</span>
+          <span><i class="swatch valid-mean-dot" aria-hidden="true"></i>Mean rank</span>
+          <span><i class="swatch valid-median-dot" aria-hidden="true"></i>Median rank</span>
           <span><i class="swatch answer-swatch" aria-hidden="true"></i>Mean/median rank differs</span>
         </div>
         <div class="chart-wrap">
@@ -796,7 +796,7 @@
       const maximum = Math.ceil(Math.max(...groups.flatMap((group) => [group.mean, group.validMedian])) / 100000) * 100000;
       svg.setAttribute("viewBox", `0 0 ${chartWidth} ${height}`);
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", "Paired horizontal bar chart comparing each city's mean and median sale price, using only valid-price sales.");
+      svg.setAttribute("aria-label", "Dumbbell chart comparing each city's mean and median sale price, using only valid-price sales.");
 
       chartAxis(svg, maximum, top, groups.length, (value) => {
         return value === 0 ? "$0" : `$${numberFormat.format(value / 1000)}k`;
@@ -804,106 +804,116 @@
 
       groups.forEach((group, index) => {
         const y = top + index * rowHeight;
-        const meanWidth = group.mean / maximum * plotWidth;
-        const medianWidth = group.validMedian / maximum * plotWidth;
+        const centerY = y + 15;
+        const meanX = labelWidth + group.mean / maximum * plotWidth;
+        const medianX = labelWidth + group.validMedian / maximum * plotWidth;
+        const highlighted = highlightedLabels.has(cityLabel(group));
         svg.append(svgElement("text", {
           x: labelWidth - 12,
           y: y + 19,
           "text-anchor": "end",
-          class: `chart-label${highlightedLabels.has(cityLabel(group)) ? " chart-answer-label" : ""}`
+          class: `chart-label${highlighted ? " chart-answer-label" : ""}`
         }, cityLabel(group)));
-        svg.append(svgElement("rect", {
-          x: labelWidth,
-          y: y + 3,
-          width: meanWidth,
-          height: 11,
-          rx: 2,
-          class: `mean-bar${highlightedLabels.has(cityLabel(group)) ? " answer-highlight-outline" : ""}`
+        svg.append(svgElement("line", {
+          x1: Math.min(meanX, medianX),
+          y1: centerY,
+          x2: Math.max(meanX, medianX),
+          y2: centerY,
+          class: `dumbbell-line${highlighted ? " answer-highlight-line" : ""}`
         }));
-        svg.append(svgElement("rect", {
-          x: labelWidth,
-          y: y + 17,
-          width: medianWidth,
-          height: 11,
-          rx: 2,
-          class: `valid-price-median-bar${highlightedLabels.has(cityLabel(group)) ? " answer-highlight-outline" : ""}`
+        svg.append(svgElement("circle", {
+          cx: meanX,
+          cy: centerY,
+          r: 5,
+          class: "valid-mean-dot"
+        }));
+        svg.append(svgElement("circle", {
+          cx: medianX,
+          cy: centerY,
+          r: 5,
+          class: "valid-median-dot"
         }));
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 12,
-          class: `chart-value${highlightedLabels.has(cityLabel(group)) ? " chart-answer-label" : ""}`
-        }, formatCurrency(group.mean)));
+          class: `chart-value${highlighted ? " chart-answer-label" : ""}`
+        }, `Mean ${formatCurrency(group.mean)}`));
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 27,
-          class: `chart-value${highlightedLabels.has(cityLabel(group)) ? " chart-answer-label" : ""}`
-        }, formatCurrency(group.validMedian)));
+          class: `chart-value${highlighted ? " chart-answer-label" : ""}`
+        }, `Median ${formatCurrency(group.validMedian)}`));
       });
     }
 
     function renderRankChart(groups, highlightedLabels) {
       const svg = document.querySelector("#q3-chart");
-      const top = 14;
-      const chartRowHeight = 34;
-      const height = top + groups.length * chartRowHeight + 48;
-      const axisY = top + groups.length * chartRowHeight;
+      const width = 1320;
+      const meanX = 350;
+      const medianX = 930;
+      const top = 54;
+      const chartRowHeight = 28;
+      const height = top + Math.max(0, groups.length - 1) * chartRowHeight + 48;
       const maximumRank = groups.length;
-      svg.setAttribute("viewBox", `0 0 ${chartWidth} ${height}`);
+      const rankY = (rank) => top + (rank - 1) * chartRowHeight;
+      svg.classList.add("wide-chart");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
       svg.setAttribute("role", "img");
       svg.setAttribute("aria-label", "Slope chart comparing each city's mean and median sale-price ranks using only prices from ten thousand to five million dollars. Rank 1 is highest.");
 
-      [1, Math.ceil(maximumRank / 2), maximumRank].forEach((rank) => {
-        const x = labelWidth + ((rank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
-        svg.append(svgElement("line", {
-          x1: x,
-          y1: top - 4,
-          x2: x,
-          y2: axisY,
-          class: "chart-grid"
-        }));
+      [meanX, medianX].forEach((x, index) => {
         svg.append(svgElement("text", {
           x,
-          y: axisY + 22,
+          y: 22,
           "text-anchor": "middle",
-          class: "chart-axis"
-        }, `Rank ${rank}`));
+          class: "chart-value"
+        }, index === 0 ? "Mean rank" : "Median rank"));
       });
 
-      groups.forEach((group, index) => {
-        const y = top + index * chartRowHeight;
-        const highlighted = highlightedLabels.has(cityLabel(group));
-        const meanX = labelWidth + ((group.meanRank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
-        const medianX = labelWidth + ((group.medianRank - 1) / Math.max(1, maximumRank - 1)) * plotWidth;
-        svg.append(svgElement("text", {
-          x: labelWidth - 12,
-          y: y + 20,
-          "text-anchor": "end",
-          class: `chart-label${highlighted ? " chart-answer-label" : ""}`
-        }, cityLabel(group)));
+      for (let rank = 1; rank <= maximumRank; rank += 1) {
         svg.append(svgElement("line", {
           x1: meanX,
-          y1: y + 10,
+          y1: rankY(rank),
           x2: medianX,
-          y2: y + 23,
+          y2: rankY(rank),
+          class: "chart-grid"
+        }));
+      }
+
+      groups.forEach((group) => {
+        const highlighted = highlightedLabels.has(cityLabel(group));
+        const meanY = rankY(group.meanRank);
+        const medianY = rankY(group.medianRank);
+        svg.append(svgElement("text", {
+          x: meanX - 14,
+          y: meanY + 4,
+          "text-anchor": "end",
+          class: `chart-label${highlighted ? " chart-answer-label" : ""}`
+        }, `${group.meanRank} · ${cityLabel(group)}`));
+        svg.append(svgElement("line", {
+          x1: meanX,
+          y1: meanY,
+          x2: medianX,
+          y2: medianY,
           class: `rank-line${highlighted ? " answer-highlight-line" : ""}`
         }));
         svg.append(svgElement("circle", {
           cx: meanX,
-          cy: y + 10,
+          cy: meanY,
           r: 5,
-          class: `valid-mean-dot${highlighted ? " answer-highlight" : ""}`
+          class: `valid-mean-dot${highlighted ? " answer-highlight-outline" : ""}`
         }));
         svg.append(svgElement("circle", {
           cx: medianX,
-          cy: y + 23,
+          cy: medianY,
           r: 5,
-          class: `valid-median-dot${highlighted ? " answer-highlight" : ""}`
+          class: `valid-median-dot${highlighted ? " answer-highlight-outline" : ""}`
         }));
         svg.append(svgElement("text", {
-          x: valueX,
-          y: y + 20,
+          x: medianX + 14,
+          y: medianY + 4,
           class: `chart-value${highlighted ? " chart-answer-label" : ""}`
-        }, `${group.meanRank} to ${group.medianRank}`));
+        }, `${group.medianRank} · ${cityLabel(group)}`));
       });
     }
 
