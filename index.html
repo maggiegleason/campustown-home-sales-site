@@ -612,6 +612,28 @@
           </div>
         </details>
       </section>
+
+      <section class="report-section" aria-labelledby="insights-title">
+        <h2 id="insights-title">Insights</h2>
+        <section aria-labelledby="data-quality-title">
+          <h3 id="data-quality-title">P1. Data quality</h3>
+          <p class="answer">An address is not a reliable home identifier in this dataset. The <a href="docs/data_description_sheet.md#five-things-that-will-bite-you">data guide</a> reports repeated addresses, including separate apartment units in State College, and recommends using <code>listing_id</code> rather than dropping repeated addresses. I keep every qualifying sale row in the report. To measure the effect of the tempting but incorrect alternative, the comparison below keeps only the first qualifying CSV row for each street address, city, state and ZIP. This counterfactual uses the same $10,000–$5,000,000 inclusive price rule as Q1–Q10, and the figures are calculated from the same CSV. The table shows every city whose median changes under that address-based rule. Rows outside the site’s price range are excluded from both comparisons, so the test changes only the address rule. These shifts matter because separate homes and transactions can share an address; removing them would distort the sample, not clean it. A repeated address also says only that multiple sales appeared in this collection window, not how many units a building contains. This is a measurement of a bad rule’s impact, not a proposal to delete those rows.</p>
+          <p id="insights-data-quality-summary" class="answer"></p>
+          <div class="table-wrap">
+            <table>
+              <caption>City medians where keeping one qualifying row per address changes the result. The counterfactual retains the first row in CSV order.</caption>
+              <thead>
+                <tr><th scope="col">City</th><th scope="col">Sales kept</th><th scope="col">Median, all sales</th><th scope="col">Sales after address deduplication</th><th scope="col">Median after address deduplication</th><th scope="col">Median change</th></tr>
+              </thead>
+              <tbody id="insights-data-quality-table"></tbody>
+            </table>
+          </div>
+        </section>
+        <section aria-labelledby="coding-agent-title">
+          <h3 id="coding-agent-title">P2. Working with a coding agent</h3>
+          <p class="answer">For this project, the coding-agent workflow was most useful when analysis had to become part of the existing report, not just a result in a notebook. I could trace the $10,000–$5,000,000 filter in the page’s data-loading code, add the address comparison beside the other CSV-derived results, and render it as a table without maintaining a separate copy of the numbers. In a pandas or SQL notebook, I would expect the first calculation to be quick, but I would still need to port the logic into the website and check that its filter and labels matched. Reading the data guide before coding also prevented a bad “cleanup”: repeated State College addresses include distinct condo units, so collapsing by address would delete real sales. That is the important check here—the table explicitly presents address deduplication as a counterfactual, not as the site’s adopted rule. For this focused change, I prefer the agent because it connects the analysis, explanation and page implementation in one place. I would choose a notebook for open-ended exploration of many alternative definitions or plots, where interactively inspecting intermediate data is the main task.</p>
+        </section>
+      </section>
     </div>
 
     <footer>
@@ -1427,6 +1449,69 @@
       });
     }
 
+    function renderAddressDeduplicationComparison(groups) {
+      let qualifyingSales = 0;
+      let deduplicatedSales = 0;
+      const changedGroups = [];
+
+      groups.forEach((group) => {
+        const seenAddresses = new Set();
+        const deduplicatedPrices = [];
+        group.records.forEach((record) => {
+          const addressKey = JSON.stringify([
+            record.addressStreet,
+            record.city,
+            record.state,
+            record.zipcode
+          ]);
+          if (!seenAddresses.has(addressKey)) {
+            seenAddresses.add(addressKey);
+            deduplicatedPrices.push(record.price);
+          }
+        });
+
+        const deduplicatedMedian = median(deduplicatedPrices);
+        qualifyingSales += group.records.length;
+        deduplicatedSales += deduplicatedPrices.length;
+        if (deduplicatedMedian !== group.validMedian) {
+          changedGroups.push({
+            ...group,
+            deduplicatedSales: deduplicatedPrices.length,
+            deduplicatedMedian,
+            medianChange: deduplicatedMedian - group.validMedian
+          });
+        }
+      });
+
+      changedGroups.sort((a, b) => {
+        return Math.abs(b.medianChange) - Math.abs(a.medianChange)
+          || cityLabel(a).localeCompare(cityLabel(b), "en-US");
+      });
+      const largestChange = changedGroups[0];
+      const changeDescription = largestChange
+        ? ` In ${cityLabel(largestChange)}, the median would move from ${formatCurrency(largestChange.validMedian)} to ${formatCurrency(largestChange.deduplicatedMedian)} (${formatCurrency(Math.abs(largestChange.medianChange))} ${largestChange.medianChange > 0 ? "higher" : "lower"}).`
+        : "";
+      document.querySelector("#insights-data-quality-summary").textContent =
+        `The report includes ${numberFormat.format(qualifyingSales)} qualifying sales. Keeping one row per address would discard ${numberFormat.format(qualifyingSales - deduplicatedSales)} sales and change the median in ${numberFormat.format(changedGroups.length)} cities.${changeDescription}`;
+
+      replaceTableRows("#insights-data-quality-table", changedGroups.map((group) => [
+        cityLabel(group),
+        numberFormat.format(group.records.length),
+        formatCurrency(group.validMedian),
+        numberFormat.format(group.deduplicatedSales),
+        formatCurrency(group.deduplicatedMedian),
+        `${group.medianChange > 0 ? "+" : "-"}${formatCurrency(Math.abs(group.medianChange))}`
+      ]));
+      if (changedGroups.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.textContent = "Address deduplication changed no city medians.";
+        row.append(cell);
+        document.querySelector("#insights-data-quality-table").append(row);
+      }
+    }
+
     async function loadReport() {
       const status = document.querySelector("#status");
 
@@ -1443,7 +1528,8 @@
         }
         const requiredColumns = [
           "city", "state", "sale_price", "university", "sale_date",
-          "list_date", "contract_date", "beds", "tax_annual_amount", "miles_to_campus"
+          "list_date", "contract_date", "beds", "tax_annual_amount", "miles_to_campus",
+          "address_street", "zipcode"
         ];
         const columnIndexes = Object.fromEntries(requiredColumns.map((column) => {
           return [column, headers.indexOf(column)];
@@ -1475,6 +1561,8 @@
           const record = {
             city: row[columnIndexes.city],
             state: row[columnIndexes.state],
+            addressStreet: row[columnIndexes.address_street],
+            zipcode: row[columnIndexes.zipcode],
             university: row[columnIndexes.university],
             price,
             beds,
@@ -1528,6 +1616,7 @@
         });
         const collator = new Intl.Collator("en-US");
         groups.sort((a, b) => collator.compare(cityLabel(a), cityLabel(b)));
+        renderAddressDeduplicationComparison(groups);
         const meanRanked = [...groups].sort((a, b) => {
           return b.mean - a.mean || collator.compare(cityLabel(a), cityLabel(b));
         });
