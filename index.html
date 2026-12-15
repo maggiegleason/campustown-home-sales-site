@@ -672,8 +672,13 @@
       <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Switch to dark mode</button>
     </header>
 
-    <section class="note" aria-label="Price rules">
-      <p><strong>Price rule:</strong> Every result in Q1-Q10 uses only sales with a sale price from $10,000 through $5,000,000, inclusive. City means city and state together, for example “Champaign, IL”.</p>
+    <section class="report-section" aria-labelledby="methods-title">
+      <h2 id="methods-title">Data and methods</h2>
+      <p><strong>Price rule:</strong> Every result in Q1-Q10 uses sales with a sale price from $10,000 through $5,000,000, inclusive. City means city and state together, for example “Champaign, IL”.</p>
+      <p><strong>Days on market:</strong> The number of calendar days from list date to contract date (contract date minus list date), not from listing to closing. A result is included only when both dates are present.</p>
+      <p><strong>Missing values:</strong> Blank fields stay missing; they are not treated as zero. Analyses that need a field omit rows where that field is blank, such as days-on-market results without both dates.</p>
+      <p><strong>Chart types:</strong> Q1-Q10 use more than three chart types: horizontal and diverging bars, dumbbell and slope charts, box plots, dot charts, columns, and a histogram.</p>
+      <p><strong>Source:</strong> <a href="docs/data_description_sheet.md#citation">College-town home sales dataset, version 1.0 (2026)</a>, University of Illinois-Deloitte Foundation Center for Business Emerging Technologies; data collected March 2026.</p>
     </section>
 
     <p id="status" class="status" role="status">Loading sale data...</p>
