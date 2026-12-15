@@ -141,9 +141,22 @@
       border-radius: 0.5rem;
       background: var(--table-head);
     }
-    .map-grid {
-      stroke: var(--grid);
-      stroke-width: 1;
+    .map-land {
+      fill: var(--note-bg);
+      stroke: var(--muted);
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+    }
+    .map-inset {
+      fill: var(--note-bg);
+      stroke: var(--muted);
+      stroke-width: 1.25;
+      stroke-linejoin: round;
+    }
+    .map-inset-label {
+      fill: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
     }
     .map-dot {
       fill: var(--blue-bar);
@@ -854,7 +867,7 @@
           <div>
             <h3>Choose a city on the map</h3>
             <div class="chart-wrap">
-              <svg id="sales-map" class="location-map" role="group" aria-label="Map of cities with valid-price home sales. Select a city marker to filter results."></svg>
+              <svg id="sales-map" class="location-map" role="group" aria-label="Map of the United States showing cities with valid-price home sales. Select a city marker to filter results."></svg>
             </div>
             <ul id="map-city-list" class="map-city-list" aria-label="Select a city"></ul>
           </div>
@@ -2279,59 +2292,124 @@
         const salesMap = document.querySelector("#sales-map");
         const mapCityList = document.querySelector("#map-city-list");
         const mapWidth = 800;
-        const mapHeight = 420;
-        const mapMargin = { left: 48, right: 24, top: 24, bottom: 42 };
-        const mapLongitudes = mapCityGroups.map((group) => group.medianLongitude);
-        const mapLatitudes = mapCityGroups.map((group) => group.medianLatitude);
-        const longitudeMin = Math.min(...mapLongitudes);
-        const longitudeMax = Math.max(...mapLongitudes);
-        const latitudeMin = Math.min(...mapLatitudes);
-        const latitudeMax = Math.max(...mapLatitudes);
-        const mapX = (longitude) => mapMargin.left +
-          (longitude - longitudeMin) / (longitudeMax - longitudeMin) *
-          (mapWidth - mapMargin.left - mapMargin.right);
-        const mapY = (latitude) => mapMargin.top +
-          (latitudeMax - latitude) / (latitudeMax - latitudeMin) *
-          (mapHeight - mapMargin.top - mapMargin.bottom);
-        for (let tick = 0; tick <= 4; tick += 1) {
-          const x = mapMargin.left + (mapWidth - mapMargin.left - mapMargin.right) * tick / 4;
-          const y = mapMargin.top + (mapHeight - mapMargin.top - mapMargin.bottom) * tick / 4;
-          salesMap.append(svgElement("line", {
-            x1: x,
-            y1: mapMargin.top,
-            x2: x,
-            y2: mapHeight - mapMargin.bottom,
-            class: "map-grid"
-          }));
-          salesMap.append(svgElement("line", {
-            x1: mapMargin.left,
-            y1: y,
-            x2: mapWidth - mapMargin.right,
-            y2: y,
-            class: "map-grid"
-          }));
+        const mapHeight = 460;
+        const mapMargin = { left: 42, right: 24, top: 20, bottom: 26 };
+        const contiguousUsOutline = [
+          [-124.7, 48.4], [-123.3, 48.2], [-123.0, 46.3], [-124.1, 42.0],
+          [-123.6, 41.0], [-124.2, 40.0], [-123.8, 39.0], [-123.0, 38.0],
+          [-122.5, 37.0], [-122.4, 36.0], [-121.8, 35.0], [-120.6, 34.8],
+          [-120.5, 34.4], [-119.5, 34.4], [-118.4, 34.0], [-117.1, 32.5],
+          [-114.7, 32.7], [-111.1, 31.3], [-109.0, 31.3], [-106.5, 31.8],
+          [-104.5, 29.6], [-102.0, 29.8], [-100.0, 29.0], [-97.2, 25.9],
+          [-96.8, 28.5], [-95.3, 29.7], [-94.7, 29.6], [-93.8, 29.7],
+          [-92.1, 29.4], [-90.2, 29.1], [-89.4, 29.3], [-88.0, 30.2],
+          [-86.5, 30.4], [-85.0, 30.1], [-84.9, 29.7], [-83.2, 29.9],
+          [-82.4, 27.8], [-82.0, 26.5], [-80.9, 25.2], [-80.0, 25.4],
+          [-80.5, 27.0], [-80.8, 29.0], [-81.5, 30.7], [-81.3, 31.7],
+          [-80.9, 32.1], [-79.9, 33.0], [-79.0, 33.8], [-78.5, 34.8],
+          [-77.9, 35.5], [-76.3, 36.0], [-75.8, 37.9], [-75.2, 38.5],
+          [-74.7, 40.1], [-73.8, 40.8], [-72.8, 40.9], [-72.0, 41.3],
+          [-71.8, 41.5], [-70.0, 41.7], [-69.9, 42.0], [-70.5, 42.5],
+          [-70.8, 43.1], [-69.7, 43.7], [-69.2, 44.6], [-68.7, 45.1],
+          [-67.8, 45.1], [-67.0, 45.0], [-67.1, 47.1], [-69.2, 47.4],
+          [-71.5, 45.0], [-73.3, 45.0], [-74.7, 44.9], [-75.3, 44.3],
+          [-76.7, 43.6], [-78.7, 43.6], [-79.2, 43.3], [-79.1, 42.7],
+          [-79.8, 42.9], [-80.2, 42.0], [-81.3, 41.9], [-82.7, 41.7],
+          [-83.4, 41.7], [-84.8, 41.8], [-85.3, 41.8], [-86.8, 42.1],
+          [-87.6, 41.7], [-88.0, 41.6], [-90.0, 42.5], [-91.0, 43.5],
+          [-91.2, 45.0], [-92.0, 46.0], [-94.0, 46.7], [-96.5, 46.7],
+          [-96.8, 49.0], [-104.0, 49.0], [-110.0, 49.0], [-117.0, 49.0],
+          [-123.0, 49.0], [-124.7, 48.4]
+        ];
+        const radians = (degrees) => degrees * Math.PI / 180;
+        const standardLatitude1 = radians(29.5);
+        const standardLatitude2 = radians(45.5);
+        const centerLatitude = radians(37.5);
+        const centerLongitude = radians(-96);
+        const cone = (Math.sin(standardLatitude1) + Math.sin(standardLatitude2)) / 2;
+        const projectionConstant = Math.cos(standardLatitude1) ** 2 +
+          2 * cone * Math.sin(standardLatitude1);
+        const centerRadius = Math.sqrt(
+          projectionConstant - 2 * cone * Math.sin(centerLatitude)
+        ) / cone;
+        function projectUs(longitude, latitude) {
+          const phi = radians(latitude);
+          const theta = cone * (radians(longitude) - centerLongitude);
+          const radius = Math.sqrt(projectionConstant - 2 * cone * Math.sin(phi)) / cone;
+          return {
+            x: radius * Math.sin(theta),
+            y: centerRadius - radius * Math.cos(theta)
+          };
         }
+
+        const outlinePoints = contiguousUsOutline.map(([longitude, latitude]) => {
+          return projectUs(longitude, latitude);
+        });
+        const outlineBounds = {
+          minX: Math.min(...outlinePoints.map((point) => point.x)),
+          maxX: Math.max(...outlinePoints.map((point) => point.x)),
+          minY: Math.min(...outlinePoints.map((point) => point.y)),
+          maxY: Math.max(...outlinePoints.map((point) => point.y))
+        };
+        const mapScale = Math.min(
+          (mapWidth - mapMargin.left - mapMargin.right) /
+            (outlineBounds.maxX - outlineBounds.minX),
+          (mapHeight - mapMargin.top - mapMargin.bottom) /
+            (outlineBounds.maxY - outlineBounds.minY)
+        );
+        const mapContentWidth = (outlineBounds.maxX - outlineBounds.minX) * mapScale;
+        const mapContentHeight = (outlineBounds.maxY - outlineBounds.minY) * mapScale;
+        const mapOffsetX = mapMargin.left +
+          (mapWidth - mapMargin.left - mapMargin.right - mapContentWidth) / 2;
+        const mapOffsetY = mapMargin.top +
+          (mapHeight - mapMargin.top - mapMargin.bottom - mapContentHeight) / 2;
+        const mapX = (longitude, latitude) => {
+          return mapOffsetX + (projectUs(longitude, latitude).x - outlineBounds.minX) * mapScale;
+        };
+        const mapY = (longitude, latitude) => {
+          return mapOffsetY + (outlineBounds.maxY - projectUs(longitude, latitude).y) * mapScale;
+        };
+        const outlinePath = outlinePoints.map((point, index) => {
+          const x = mapOffsetX + (point.x - outlineBounds.minX) * mapScale;
+          const y = mapOffsetY + (outlineBounds.maxY - point.y) * mapScale;
+          return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ") + " Z";
         salesMap.setAttribute("viewBox", `0 0 ${mapWidth} ${mapHeight}`);
-        salesMap.setAttribute("aria-label", "Interactive map of cities positioned at median sale coordinates. Select a marker or a city name to filter.");
+        salesMap.setAttribute("aria-label", "Interactive map of the contiguous United States. City markers are positioned at median sale coordinates. Select a marker or a city name to filter.");
+        salesMap.append(svgElement("path", {
+          d: outlinePath,
+          class: "map-land",
+          "aria-hidden": "true"
+        }));
+        const alaskaInset = svgElement("path", {
+          d: "M93 340 L108 330 L122 334 L131 326 L143 332 L153 324 L166 329 L173 322 L184 328 L181 339 L170 343 L165 353 L150 357 L140 368 L126 365 L119 373 L105 365 L98 354 Z",
+          class: "map-inset",
+          "aria-hidden": "true"
+        });
+        const hawaiiInset = svgElement("path", {
+          d: "M208 368 l3 -2 3 2 -2 3 z M219 373 l3 -2 3 2 -2 3 z M231 377 l4 -2 3 3 -3 3 z M245 381 l5 -2 4 3 -3 4 z",
+          class: "map-inset",
+          "aria-hidden": "true"
+        });
+        salesMap.append(alaskaInset, hawaiiInset);
         salesMap.append(svgElement("text", {
-          x: mapWidth / 2,
-          y: mapHeight - 8,
+          x: 137,
+          y: 395,
           "text-anchor": "middle",
-          class: "chart-axis"
-        }, "Longitude"));
+          class: "map-inset-label"
+        }, "Alaska"));
         salesMap.append(svgElement("text", {
-          x: 14,
-          y: mapHeight / 2,
-          transform: `rotate(-90 14 ${mapHeight / 2})`,
+          x: 230,
+          y: 402,
           "text-anchor": "middle",
-          class: "chart-axis"
-        }, "Latitude"));
+          class: "map-inset-label"
+        }, "Hawaii"));
         mapCityGroups.forEach((group) => {
           const key = `${group.city}|${group.state}`;
           const label = cityLabel(group);
           const marker = svgElement("circle", {
-            cx: mapX(group.medianLongitude),
-            cy: mapY(group.medianLatitude),
+            cx: mapX(group.medianLongitude, group.medianLatitude),
+            cy: mapY(group.medianLongitude, group.medianLatitude),
             r: Math.max(5, Math.min(12, 4 + Math.sqrt(group.records.length) / 10)),
             class: "map-dot",
             tabindex: "0",
