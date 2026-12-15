@@ -127,6 +127,154 @@
     .explore-controls .control {
       flex: 1 1 13rem;
     }
+    .map-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(13rem, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    .location-map {
+      width: 100%;
+      min-width: 24rem;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: var(--table-head);
+    }
+    .map-grid {
+      stroke: var(--grid);
+      stroke-width: 1;
+    }
+    .map-dot {
+      fill: var(--blue-bar);
+      stroke: var(--surface);
+      stroke-width: 2;
+      cursor: pointer;
+    }
+    .map-dot:hover,
+    .map-dot:focus {
+      fill: var(--answer-accent);
+      outline: none;
+      stroke: var(--text);
+      stroke-width: 3;
+    }
+    .map-dot.selected {
+      fill: var(--amber-bar);
+    }
+    .map-city-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+      gap: 0.4rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .map-city-list button {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 0.35rem;
+      color: var(--text);
+      background: var(--surface);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .map-city-list button[aria-pressed="true"] {
+      border-color: var(--blue-bar);
+      box-shadow: inset 0 0 0 1px var(--blue-bar);
+    }
+    .range-slider {
+      position: relative;
+      height: 2rem;
+      margin: 0.2rem 0 0.6rem;
+    }
+    .range-slider input[type="range"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 2rem;
+      margin: 0;
+      padding: 0;
+      appearance: none;
+      background: transparent;
+      pointer-events: none;
+    }
+    .range-slider input[type="range"]::-webkit-slider-runnable-track {
+      height: 0.35rem;
+      border-radius: 1rem;
+      background: var(--border);
+    }
+    .range-slider input[type="range"]::-moz-range-track {
+      height: 0.35rem;
+      border-radius: 1rem;
+      background: var(--border);
+    }
+    .range-slider input[type="range"]::-webkit-slider-thumb {
+      width: 1.1rem;
+      height: 1.1rem;
+      margin-top: -0.37rem;
+      appearance: none;
+      border: 2px solid var(--surface);
+      border-radius: 50%;
+      background: var(--blue-bar);
+      box-shadow: 0 0 0 1px var(--blue-bar);
+      pointer-events: auto;
+      cursor: grab;
+    }
+    .range-slider input[type="range"]::-moz-range-thumb {
+      width: 0.85rem;
+      height: 0.85rem;
+      border: 2px solid var(--surface);
+      border-radius: 50%;
+      background: var(--blue-bar);
+      box-shadow: 0 0 0 1px var(--blue-bar);
+      pointer-events: auto;
+      cursor: grab;
+    }
+    .range-slider input[type="range"]:focus-visible {
+      outline: 3px solid var(--blue-bar);
+      outline-offset: 3px;
+    }
+    .range-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    .comparison-card {
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: var(--table-head);
+    }
+    .comparison-card h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1rem;
+    }
+    .comparison-card p {
+      margin: 0.25rem 0;
+    }
+    .table-sort {
+      padding: 0;
+      border: 0;
+      color: inherit;
+      background: transparent;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      cursor: pointer;
+    }
+    .table-sort:hover,
+    .table-sort:focus-visible {
+      color: var(--text);
+      text-decoration: underline;
+    }
     .summary-stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -360,6 +508,9 @@
       }
       .report-section {
         padding: 1rem 0.75rem;
+      }
+      .map-layout {
+        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -694,6 +845,116 @@
           <h3 id="coding-agent-title">P2. Working with a coding agent</h3>
           <p class="answer">For this project, the coding-agent workflow was most useful when analysis had to become part of the existing report, not just a result in a notebook. I could trace the $10,000–$5,000,000 filter in the page’s data-loading code, add the address comparison beside the other CSV-derived results, and render it as a table without maintaining a separate copy of the numbers. In a pandas or SQL notebook, I would expect the first calculation to be quick, but I would still need to port the logic into the website and check that its filter and labels matched. Reading the data guide before coding also prevented a bad “cleanup”: repeated State College addresses include distinct condo units, so collapsing by address would delete real sales. That is the important check here—the table explicitly presents address deduplication as a counterfactual, not as the site’s adopted rule. For this focused change, I prefer the agent because it connects the analysis, explanation and page implementation in one place. I would choose a notebook for open-ended exploration of many alternative definitions or plots, where interactively inspecting intermediate data is the main task.</p>
         </section>
+      </section>
+
+      <section class="report-section" aria-labelledby="filtered-explorer-title">
+        <h2 id="filtered-explorer-title">Interactive sales explorer</h2>
+        <p>These controls filter the map-linked results, summary, price chart, comparison and table below. The map places each city at the median latitude and longitude of its valid-price sales. Original Q1–Q10 report sections retain their stated analyses.</p>
+        <div class="map-layout">
+          <div>
+            <h3>Choose a city on the map</h3>
+            <div class="chart-wrap">
+              <svg id="sales-map" class="location-map" role="group" aria-label="Map of cities with valid-price home sales. Select a city marker to filter results."></svg>
+            </div>
+            <ul id="map-city-list" class="map-city-list" aria-label="Select a city"></ul>
+          </div>
+          <label class="control" for="filter-city">Map location
+            <select id="filter-city"></select>
+          </label>
+        </div>
+
+        <div class="controls explore-controls">
+          <fieldset class="control">
+            <legend>Living area (square feet)</legend>
+            <div class="range-slider" aria-label="Living area range slider">
+              <input id="living-min-slider" type="range" aria-label="Minimum living area">
+              <input id="living-max-slider" type="range" aria-label="Maximum living area">
+            </div>
+            <div class="range-inputs">
+              <label for="living-min">Minimum
+                <input id="living-min" type="number" step="1">
+              </label>
+              <label for="living-max">Maximum
+                <input id="living-max" type="number" step="1">
+              </label>
+            </div>
+            <small>Homes with no reported living area are excluded; reported zero values are retained.</small>
+          </fieldset>
+          <label class="control" for="filter-garage">Garage
+            <select id="filter-garage">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+          <label class="control" for="filter-basement">Basement
+            <select id="filter-basement">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+          <label class="control" for="filter-fireplace">Fireplace
+            <select id="filter-fireplace">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+        </div>
+
+        <dl class="summary-stats">
+          <div class="summary-stat">
+            <dt>Median sale price</dt>
+            <dd id="filtered-median">—</dd>
+          </div>
+          <div class="summary-stat">
+            <dt>Matching sales</dt>
+            <dd id="filtered-sales">—</dd>
+          </div>
+          <div class="summary-stat">
+            <dt>Cities represented</dt>
+            <dd id="filtered-cities">—</dd>
+          </div>
+        </dl>
+        <p id="filtered-summary" class="answer" role="status" aria-live="polite"></p>
+        <div class="chart-wrap">
+          <svg id="filtered-price-chart"></svg>
+        </div>
+
+        <section aria-labelledby="comparison-title">
+          <h3 id="comparison-title">Compare two campus areas or cities</h3>
+          <div class="controls">
+            <label class="control" for="compare-first">First area
+              <select id="compare-first"></select>
+            </label>
+            <label class="control" for="compare-second">Second area
+              <select id="compare-second"></select>
+            </label>
+          </div>
+          <p>Comparisons use the selected living-area and home-feature filters. The map city filter is not applied so both areas remain comparable.</p>
+          <div id="comparison-results" class="comparison-grid" aria-live="polite"></div>
+        </section>
+
+        <div class="table-wrap">
+          <table>
+            <caption>City results under the current filters. Select a column heading to sort.</caption>
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="none"><button class="table-sort" type="button" data-sort="city">City</button></th>
+                <th scope="col" aria-sort="none"><button class="table-sort" type="button" data-sort="campus">Campus area</button></th>
+                <th scope="col" aria-sort="descending"><button class="table-sort" type="button" data-sort="sales">Sales</button></th>
+                <th scope="col" aria-sort="none"><button class="table-sort" type="button" data-sort="median">Median sale price</button></th>
+                <th scope="col" aria-sort="none"><button class="table-sort" type="button" data-sort="living">Median living area</button></th>
+                <th scope="col" aria-sort="none"><button class="table-sort" type="button" data-sort="distance">Median distance to campus</button></th>
+              </tr>
+            </thead>
+            <tbody id="filtered-results-table"></tbody>
+          </table>
+        </div>
       </section>
     </div>
 
@@ -1590,7 +1851,8 @@
         const requiredColumns = [
           "city", "state", "sale_price", "university", "sale_date",
           "list_date", "contract_date", "beds", "tax_annual_amount", "miles_to_campus",
-          "address_street", "zipcode"
+          "address_street", "zipcode", "latitude", "longitude", "living_area_sqft",
+          "has_garage", "has_basement", "has_fireplace"
         ];
         const columnIndexes = Object.fromEntries(requiredColumns.map((column) => {
           return [column, headers.indexOf(column)];
@@ -1603,6 +1865,19 @@
         const cities = new Map();
         const campuses = new Map();
         const records = [];
+        function parseFeature(value, column) {
+          if (value === "") {
+            return null;
+          }
+          if (value === "1") {
+            return true;
+          }
+          if (value === "0") {
+            return false;
+          }
+          throw new Error(`The sale data contains an invalid ${column} value.`);
+        }
+
         rows.forEach((row) => {
           const price = Number(row[columnIndexes.sale_price]);
           if (!Number.isFinite(price)) {
@@ -1614,8 +1889,14 @@
 
           const beds = Number(row[columnIndexes.beds]);
           const milesToCampus = Number(row[columnIndexes.miles_to_campus]);
-          if (!Number.isFinite(beds) || !Number.isFinite(milesToCampus)) {
-            throw new Error("The sale data contains an invalid bedroom count or campus distance.");
+          const latitude = Number(row[columnIndexes.latitude]);
+          const longitude = Number(row[columnIndexes.longitude]);
+          const livingAreaText = row[columnIndexes.living_area_sqft];
+          const livingArea = livingAreaText === "" ? null : Number(livingAreaText);
+          if (!Number.isFinite(beds) || !Number.isFinite(milesToCampus) ||
+              !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+              (livingArea !== null && !Number.isFinite(livingArea))) {
+            throw new Error("The sale data contains an invalid bedroom count, measurement, or coordinate.");
           }
           const taxText = row[columnIndexes.tax_annual_amount];
           const tax = taxText === "" ? null : Number(taxText);
@@ -1629,6 +1910,12 @@
             beds,
             tax: Number.isFinite(tax) ? tax : null,
             milesToCampus,
+            latitude,
+            longitude,
+            livingArea,
+            garage: parseFeature(row[columnIndexes.has_garage], "garage"),
+            basement: parseFeature(row[columnIndexes.has_basement], "basement"),
+            fireplace: parseFeature(row[columnIndexes.has_fireplace], "fireplace"),
             listDate: row[columnIndexes.list_date],
             contractDate: row[columnIndexes.contract_date],
             saleDate: row[columnIndexes.sale_date],
@@ -1885,6 +2172,498 @@
         fillSelect("#q9-year", years);
         fillSelect("#q10-campus", campusNames);
         fillSelect("#q10-beds", bedroomCounts, (beds) => `${numberFormat.format(beds)} or more`);
+
+        const filterCity = document.querySelector("#filter-city");
+        const allCitiesOption = document.createElement("option");
+        allCitiesOption.value = "";
+        allCitiesOption.textContent = "All cities";
+        filterCity.append(allCitiesOption);
+        cityGroups.forEach((group) => {
+          const option = document.createElement("option");
+          option.value = `${group.city}|${group.state}`;
+          option.textContent = cityLabel(group);
+          filterCity.append(option);
+        });
+
+        const livingAreas = records.map((record) => record.livingArea)
+          .filter((value) => value !== null);
+        const livingMinBound = Math.min(...livingAreas);
+        const livingMaxBound = Math.max(...livingAreas);
+        const livingMinInput = document.querySelector("#living-min");
+        const livingMaxInput = document.querySelector("#living-max");
+        const livingMinSlider = document.querySelector("#living-min-slider");
+        const livingMaxSlider = document.querySelector("#living-max-slider");
+        [livingMinInput, livingMaxInput, livingMinSlider, livingMaxSlider].forEach((input) => {
+          input.min = String(livingMinBound);
+          input.max = String(livingMaxBound);
+        });
+        livingMinInput.value = String(livingMinBound);
+        livingMaxInput.value = String(livingMaxBound);
+        livingMinSlider.value = String(livingMinBound);
+        livingMaxSlider.value = String(livingMaxBound);
+
+        const comparisonLocations = [
+          ...campusNames.map((university) => ({
+            value: `campus|${university}`,
+            label: university
+          })),
+          ...cityGroups.map((group) => ({
+            value: `city|${group.city}|${group.state}`,
+            label: cityLabel(group)
+          }))
+        ];
+        const comparisonOptions = comparisonLocations.map((location) => location.value);
+        const compareFirst = document.querySelector("#compare-first");
+        const compareSecond = document.querySelector("#compare-second");
+        [compareFirst, compareSecond].forEach((select) => {
+          comparisonLocations.forEach((location) => {
+            const option = document.createElement("option");
+            option.value = location.value;
+            option.textContent = location.label;
+            select.append(option);
+          });
+        });
+        compareFirst.value = comparisonOptions[0];
+        compareSecond.value = comparisonOptions.find((value) => value !== compareFirst.value);
+
+        const query = new URLSearchParams(window.location.search);
+        const cityValues = [...filterCity.options].map((option) => option.value);
+        if (cityValues.includes(query.get("salesCity"))) {
+          filterCity.value = query.get("salesCity");
+        }
+        const requestedLivingMin = query.has("livingMin") ? Number(query.get("livingMin")) : null;
+        const requestedLivingMax = query.has("livingMax") ? Number(query.get("livingMax")) : null;
+        if (requestedLivingMin !== null && Number.isFinite(requestedLivingMin) &&
+            requestedLivingMin >= livingMinBound &&
+            requestedLivingMin <= livingMaxBound) {
+          livingMinInput.value = String(requestedLivingMin);
+        }
+        if (requestedLivingMax !== null && Number.isFinite(requestedLivingMax) &&
+            requestedLivingMax >= livingMinBound &&
+            requestedLivingMax <= livingMaxBound) {
+          livingMaxInput.value = String(requestedLivingMax);
+        }
+        if (Number(livingMinInput.value) > Number(livingMaxInput.value)) {
+          livingMinInput.value = String(livingMinBound);
+          livingMaxInput.value = String(livingMaxBound);
+        }
+        livingMinSlider.value = livingMinInput.value;
+        livingMaxSlider.value = livingMaxInput.value;
+        ["garage", "basement", "fireplace"].forEach((feature) => {
+          const select = document.querySelector(`#filter-${feature}`);
+          if (["any", "yes", "no", "unknown"].includes(query.get(feature))) {
+            select.value = query.get(feature);
+          }
+        });
+        if (comparisonOptions.includes(query.get("compareFirst"))) {
+          compareFirst.value = query.get("compareFirst");
+        }
+        if (comparisonOptions.includes(query.get("compareSecond")) &&
+            query.get("compareSecond") !== compareFirst.value) {
+          compareSecond.value = query.get("compareSecond");
+        }
+
+        let sortKey = ["city", "campus", "sales", "median", "living", "distance"]
+          .includes(query.get("sort"))
+          ? query.get("sort")
+          : "sales";
+        let sortDirection = query.get("direction") === "asc" ? "asc" : "desc";
+        if (!query.has("direction") && ["city", "campus", "distance"].includes(sortKey)) {
+          sortDirection = "asc";
+        }
+        const mapCityGroups = cityGroups.map((group) => ({
+          ...group,
+          medianLatitude: median(group.records.map((record) => record.latitude)),
+          medianLongitude: median(group.records.map((record) => record.longitude))
+        }));
+        const salesMap = document.querySelector("#sales-map");
+        const mapCityList = document.querySelector("#map-city-list");
+        const mapWidth = 800;
+        const mapHeight = 420;
+        const mapMargin = { left: 48, right: 24, top: 24, bottom: 42 };
+        const mapLongitudes = mapCityGroups.map((group) => group.medianLongitude);
+        const mapLatitudes = mapCityGroups.map((group) => group.medianLatitude);
+        const longitudeMin = Math.min(...mapLongitudes);
+        const longitudeMax = Math.max(...mapLongitudes);
+        const latitudeMin = Math.min(...mapLatitudes);
+        const latitudeMax = Math.max(...mapLatitudes);
+        const mapX = (longitude) => mapMargin.left +
+          (longitude - longitudeMin) / (longitudeMax - longitudeMin) *
+          (mapWidth - mapMargin.left - mapMargin.right);
+        const mapY = (latitude) => mapMargin.top +
+          (latitudeMax - latitude) / (latitudeMax - latitudeMin) *
+          (mapHeight - mapMargin.top - mapMargin.bottom);
+        for (let tick = 0; tick <= 4; tick += 1) {
+          const x = mapMargin.left + (mapWidth - mapMargin.left - mapMargin.right) * tick / 4;
+          const y = mapMargin.top + (mapHeight - mapMargin.top - mapMargin.bottom) * tick / 4;
+          salesMap.append(svgElement("line", {
+            x1: x,
+            y1: mapMargin.top,
+            x2: x,
+            y2: mapHeight - mapMargin.bottom,
+            class: "map-grid"
+          }));
+          salesMap.append(svgElement("line", {
+            x1: mapMargin.left,
+            y1: y,
+            x2: mapWidth - mapMargin.right,
+            y2: y,
+            class: "map-grid"
+          }));
+        }
+        salesMap.setAttribute("viewBox", `0 0 ${mapWidth} ${mapHeight}`);
+        salesMap.setAttribute("aria-label", "Interactive map of cities positioned at median sale coordinates. Select a marker or a city name to filter.");
+        salesMap.append(svgElement("text", {
+          x: mapWidth / 2,
+          y: mapHeight - 8,
+          "text-anchor": "middle",
+          class: "chart-axis"
+        }, "Longitude"));
+        salesMap.append(svgElement("text", {
+          x: 14,
+          y: mapHeight / 2,
+          transform: `rotate(-90 14 ${mapHeight / 2})`,
+          "text-anchor": "middle",
+          class: "chart-axis"
+        }, "Latitude"));
+        mapCityGroups.forEach((group) => {
+          const key = `${group.city}|${group.state}`;
+          const label = cityLabel(group);
+          const marker = svgElement("circle", {
+            cx: mapX(group.medianLongitude),
+            cy: mapY(group.medianLatitude),
+            r: Math.max(5, Math.min(12, 4 + Math.sqrt(group.records.length) / 10)),
+            class: "map-dot",
+            tabindex: "0",
+            role: "button",
+            "data-city": key,
+            "aria-label": `${label}, ${numberFormat.format(group.records.length)} valid-price sales. Select to filter.`
+          });
+          marker.append(svgElement("title", {}, `${label} · ${numberFormat.format(group.records.length)} valid-price sales`));
+          salesMap.append(marker);
+          const item = document.createElement("li");
+          const button = document.createElement("button");
+          button.type = "button";
+          button.dataset.city = key;
+          button.textContent = `${label} (${numberFormat.format(group.records.length)})`;
+          item.append(button);
+          mapCityList.append(item);
+        });
+
+        function parseLivingRange() {
+          const minimumText = livingMinInput.value;
+          const maximumText = livingMaxInput.value;
+          const minimum = Number(minimumText);
+          const maximum = Number(maximumText);
+          return {
+            minimum,
+            maximum,
+            valid: minimumText !== "" && maximumText !== "" &&
+              Number.isFinite(minimum) && Number.isFinite(maximum) &&
+              minimum >= livingMinBound && maximum <= livingMaxBound &&
+              minimum <= maximum
+          };
+        }
+
+        function matchesFeatures(record) {
+          return ["garage", "basement", "fireplace"].every((feature) => {
+            const selection = document.querySelector(`#filter-${feature}`).value;
+            if (selection === "any") {
+              return true;
+            }
+            if (selection === "unknown") {
+              return record[feature] === null;
+            }
+            return record[feature] === (selection === "yes");
+          });
+        }
+
+        function matchingBaseRecords() {
+          const range = parseLivingRange();
+          if (!range.valid) {
+            return null;
+          }
+          return records.filter((record) => record.livingArea !== null &&
+            record.livingArea >= range.minimum &&
+            record.livingArea <= range.maximum &&
+            matchesFeatures(record));
+        }
+
+        function locationLabel(value) {
+          return comparisonLocations.find((location) => location.value === value)?.label ?? value;
+        }
+
+        function matchesLocation(record, value) {
+          if (value.startsWith("campus|")) {
+            return record.university === value.slice("campus|".length);
+          }
+          return `${record.city}|${record.state}` === value.slice("city|".length);
+        }
+
+        function updateShareableUrl() {
+          const range = parseLivingRange();
+          if (!range.valid) {
+            return;
+          }
+          const url = new URL(window.location.href);
+          const values = {
+            salesCity: filterCity.value,
+            livingMin: String(range.minimum),
+            livingMax: String(range.maximum),
+            garage: document.querySelector("#filter-garage").value,
+            basement: document.querySelector("#filter-basement").value,
+            fireplace: document.querySelector("#filter-fireplace").value,
+            compareFirst: compareFirst.value,
+            compareSecond: compareSecond.value,
+            sort: sortKey,
+            direction: sortDirection
+          };
+          Object.entries(values).forEach(([key, value]) => url.searchParams.set(key, value));
+          history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+        }
+
+        function updateMapSelection() {
+          const selectedCity = filterCity.value;
+          salesMap.querySelectorAll("[data-city]").forEach((marker) => {
+            marker.classList.toggle("selected", marker.dataset.city === selectedCity && selectedCity !== "");
+            marker.setAttribute("aria-pressed", String(marker.dataset.city === selectedCity && selectedCity !== ""));
+          });
+          mapCityList.querySelectorAll("button").forEach((button) => {
+            button.setAttribute("aria-pressed", String(button.dataset.city === selectedCity && selectedCity !== ""));
+          });
+        }
+
+        function updateComparison(baseRecords) {
+          const container = document.querySelector("#comparison-results");
+          container.replaceChildren();
+          [compareFirst.value, compareSecond.value].forEach((location) => {
+            const matching = baseRecords.filter((record) => matchesLocation(record, location));
+            const card = document.createElement("article");
+            card.className = "comparison-card";
+            const heading = document.createElement("h3");
+            heading.textContent = locationLabel(location);
+            const medianText = document.createElement("p");
+            medianText.textContent = `Median sale price: ${matching.length
+              ? formatCurrency(median(matching.map((record) => record.price)))
+              : "No matching sales"}`;
+            const salesText = document.createElement("p");
+            salesText.textContent = `Sales: ${numberFormat.format(matching.length)}`;
+            card.append(heading, medianText, salesText);
+            container.append(card);
+          });
+        }
+
+        function updateFilteredTable(matching) {
+          const cityResults = new Map();
+          matching.forEach((record) => {
+            const key = `${record.city}|${record.state}`;
+            if (!cityResults.has(key)) {
+              cityResults.set(key, {
+                city: `${record.city}, ${record.state}`,
+                campus: new Set(),
+                prices: [],
+                livingAreas: [],
+                distances: []
+              });
+            }
+            const result = cityResults.get(key);
+            result.campus.add(record.university);
+            result.prices.push(record.price);
+            if (record.livingArea !== null) {
+              result.livingAreas.push(record.livingArea);
+            }
+            result.distances.push(record.milesToCampus);
+          });
+          const results = [...cityResults.values()].map((result) => ({
+            ...result,
+            campus: [...result.campus].sort((a, b) => collator.compare(a, b)).join(", "),
+            sales: result.prices.length,
+            median: median(result.prices),
+            living: result.livingAreas.length ? median(result.livingAreas) : null,
+            distance: median(result.distances)
+          }));
+          const compareValues = {
+            city: (a, b) => collator.compare(a.city, b.city),
+            campus: (a, b) => collator.compare(a.campus, b.campus),
+            sales: (a, b) => a.sales - b.sales,
+            median: (a, b) => a.median - b.median,
+            living: (a, b) => (a.living ?? Infinity) - (b.living ?? Infinity),
+            distance: (a, b) => a.distance - b.distance
+          };
+          results.sort((a, b) => {
+            const result = compareValues[sortKey](a, b);
+            return (sortDirection === "asc" ? result : -result) ||
+              collator.compare(a.city, b.city);
+          });
+          const tableBody = document.querySelector("#filtered-results-table");
+          tableBody.replaceChildren();
+          if (results.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.textContent = "No sales match the current filters.";
+            row.append(cell);
+            tableBody.append(row);
+          } else {
+            results.forEach((result) => {
+              const row = document.createElement("tr");
+              [
+                result.city,
+                result.campus,
+                numberFormat.format(result.sales),
+                formatCurrency(result.median),
+                result.living === null ? "N/A" : `${numberFormat.format(result.living)} sq ft`,
+                `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(result.distance)} mi`
+              ].forEach((value) => appendCell(row, value));
+              tableBody.append(row);
+            });
+          }
+          document.querySelectorAll(".table-sort").forEach((button) => {
+            const heading = button.closest("th");
+            heading.setAttribute("aria-sort", button.dataset.sort === sortKey
+              ? (sortDirection === "asc" ? "ascending" : "descending")
+              : "none");
+          });
+          return results;
+        }
+
+        function updateExplorer() {
+          const range = parseLivingRange();
+          const summary = document.querySelector("#filtered-summary");
+          const medianElement = document.querySelector("#filtered-median");
+          const salesElement = document.querySelector("#filtered-sales");
+          const citiesElement = document.querySelector("#filtered-cities");
+          if (!range.valid) {
+            medianElement.textContent = "—";
+            salesElement.textContent = "—";
+            citiesElement.textContent = "—";
+            summary.textContent = `Enter a living-area range from ${numberFormat.format(livingMinBound)} to ${numberFormat.format(livingMaxBound)} sq ft, with the minimum no greater than the maximum.`;
+            summary.classList.add("error");
+            document.querySelector("#filtered-price-chart").replaceChildren();
+            document.querySelector("#filtered-results-table").replaceChildren();
+            document.querySelector("#comparison-results").replaceChildren();
+            updateMapSelection();
+            return;
+          }
+          summary.classList.remove("error");
+          const baseRecords = matchingBaseRecords();
+          const selectedCity = filterCity.value;
+          const matching = baseRecords.filter((record) => !selectedCity ||
+            `${record.city}|${record.state}` === selectedCity);
+          const matchingCities = new Set(matching.map((record) => `${record.city}|${record.state}`));
+          medianElement.textContent = matching.length
+            ? formatCurrency(median(matching.map((record) => record.price)))
+            : "—";
+          salesElement.textContent = numberFormat.format(matching.length);
+          citiesElement.textContent = numberFormat.format(matchingCities.size);
+          summary.textContent = matching.length
+            ? `Based on ${numberFormat.format(matching.length)} sales priced from $10,000 to $5,000,000, inclusive.`
+            : "No sales match the current filters.";
+          const groupedPrices = [...new Set(matching.map((record) => `${record.city}|${record.state}`))]
+            .map((key) => {
+              const [city, state] = key.split("|");
+              const cityRecords = matching.filter((record) => record.city === city && record.state === state);
+              return {
+                label: `${city}, ${state}`,
+                value: median(cityRecords.map((record) => record.price))
+              };
+            })
+            .sort((a, b) => b.value - a.value || collator.compare(a.label, b.label));
+          renderValueChart("#filtered-price-chart", groupedPrices, {
+            ariaLabel: "Median sale price by city under the selected map, living-area, and home-feature filters.",
+            formatAxis: (value) => value === 0 ? "$0" : `$${numberFormat.format(value / 1000)}k`,
+            formatValue: formatCurrency
+          });
+          updateFilteredTable(matching);
+          updateComparison(baseRecords);
+          updateMapSelection();
+          updateShareableUrl();
+        }
+
+        function synchronizeLivingInputs(source) {
+          if (source === livingMinSlider) {
+            if (Number(livingMinSlider.value) > Number(livingMaxSlider.value)) {
+              livingMaxSlider.value = livingMinSlider.value;
+              livingMaxInput.value = livingMaxSlider.value;
+            }
+            livingMinInput.value = livingMinSlider.value;
+          } else if (source === livingMaxSlider) {
+            if (Number(livingMaxSlider.value) < Number(livingMinSlider.value)) {
+              livingMinSlider.value = livingMaxSlider.value;
+              livingMinInput.value = livingMinSlider.value;
+            }
+            livingMaxInput.value = livingMaxSlider.value;
+          } else if (source === livingMinInput || source === livingMaxInput) {
+            const value = Number(source.value);
+            if (source.value !== "" && Number.isFinite(value) &&
+                value >= livingMinBound && value <= livingMaxBound) {
+              if (source === livingMinInput) {
+                livingMinSlider.value = String(value);
+              } else {
+                livingMaxSlider.value = String(value);
+              }
+            }
+          }
+          updateExplorer();
+        }
+
+        [livingMinSlider, livingMaxSlider].forEach((slider) => {
+          slider.addEventListener("input", () => synchronizeLivingInputs(slider));
+        });
+        [livingMinInput, livingMaxInput].forEach((input) => {
+          input.addEventListener("input", () => synchronizeLivingInputs(input));
+        });
+        ["garage", "basement", "fireplace"].forEach((feature) => {
+          document.querySelector(`#filter-${feature}`).addEventListener("change", updateExplorer);
+        });
+        filterCity.addEventListener("change", updateExplorer);
+        compareFirst.addEventListener("change", () => {
+          if (compareFirst.value === compareSecond.value) {
+            compareSecond.value = comparisonOptions.find((value) => value !== compareFirst.value);
+          }
+          updateExplorer();
+        });
+        compareSecond.addEventListener("change", () => {
+          if (compareFirst.value === compareSecond.value) {
+            compareFirst.value = comparisonOptions.find((value) => value !== compareSecond.value);
+          }
+          updateExplorer();
+        });
+        mapCityList.addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-city]");
+          if (button) {
+            filterCity.value = button.dataset.city;
+            updateExplorer();
+          }
+        });
+        salesMap.addEventListener("click", (event) => {
+          const marker = event.target.closest("[data-city]");
+          if (marker) {
+            filterCity.value = marker.dataset.city;
+            updateExplorer();
+          }
+        });
+        salesMap.addEventListener("keydown", (event) => {
+          const marker = event.target.closest("[data-city]");
+          if (marker && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            filterCity.value = marker.dataset.city;
+            updateExplorer();
+          }
+        });
+        document.querySelectorAll(".table-sort").forEach((button) => {
+          button.addEventListener("click", () => {
+            const key = button.dataset.sort;
+            if (sortKey === key) {
+              sortDirection = sortDirection === "asc" ? "desc" : "asc";
+            } else {
+              sortKey = key;
+              sortDirection = ["city", "campus", "distance"].includes(key) ? "asc" : "desc";
+            }
+            updateExplorer();
+          });
+        });
+        updateExplorer();
 
         function updateOverview() {
           const minimumInput = document.querySelector("#overview-min-price");
