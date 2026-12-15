@@ -10,7 +10,7 @@ https://github.com/maggiegleason/campustown-home-sales-site
 
 ## Data notes
 
-Price rule: Sales under $10,000 are left out because the data description identifies them as implausible.
+Price rule: Sales below $10,000 or above $5,000,000 are excluded as implausible. The “Explore sales” panel filters this valid-price subset by campus area or city, sale year, bedrooms, and an inclusive price range, and recalculates the median price and number of sales. The Q1–Q10 analyses below it keep their own published filters and methodology.
 
 ## Tools we used
 

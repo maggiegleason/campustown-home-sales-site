@@ -124,6 +124,34 @@
       gap: 1rem;
       margin: 1rem 0;
     }
+    .explore-controls .control {
+      flex: 1 1 13rem;
+    }
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: 0.75rem;
+      margin: 1.5rem 0 0;
+    }
+    .summary-stat {
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: var(--table-head);
+    }
+    .summary-stat dt {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .summary-stat dd {
+      margin: 0.25rem 0 0;
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+    #explore-summary {
+      margin: 0.75rem 0 0;
+      color: var(--muted);
+    }
     .control {
       display: grid;
       gap: 0.35rem;
@@ -353,6 +381,39 @@
     <p id="status" class="status" role="status">Loading sale data...</p>
 
     <div id="report" hidden>
+      <section class="report-section" aria-labelledby="explore-title">
+        <h2 id="explore-title">Explore sales</h2>
+        <p>Filter completed sales with valid prices from $10,000 to $5,000,000, inclusive. “All years” also includes sales without a recorded sale date.</p>
+        <div class="controls explore-controls">
+          <label class="control" for="overview-location">Campus area or city
+            <select id="overview-location"></select>
+          </label>
+          <label class="control" for="overview-year">Sale year
+            <select id="overview-year"></select>
+          </label>
+          <label class="control" for="overview-beds">Bedrooms
+            <select id="overview-beds"></select>
+          </label>
+          <label class="control" for="overview-min-price">Minimum sale price
+            <input id="overview-min-price" type="number" min="10000" max="5000000" step="any" value="10000">
+          </label>
+          <label class="control" for="overview-max-price">Maximum sale price
+            <input id="overview-max-price" type="number" min="10000" max="5000000" step="any" value="5000000">
+          </label>
+        </div>
+        <dl class="summary-stats">
+          <div class="summary-stat">
+            <dt>Median sale price</dt>
+            <dd id="overview-median">—</dd>
+          </div>
+          <div class="summary-stat">
+            <dt>Sales matching filters</dt>
+            <dd id="overview-sales">—</dd>
+          </div>
+        </dl>
+        <p id="explore-summary" role="status" aria-live="polite"></p>
+      </section>
+
       <section class="report-section" aria-labelledby="q1-title">
         <h2 id="q1-title">Q1. Which city has the highest median sale price?</h2>
         <p id="q1-answer" class="answer"></p>
@@ -1570,7 +1631,11 @@
             milesToCampus,
             listDate: row[columnIndexes.list_date],
             contractDate: row[columnIndexes.contract_date],
-            saleDate: row[columnIndexes.sale_date]
+            saleDate: row[columnIndexes.sale_date],
+            saleYear: /^\d{4}-\d{2}-\d{2}$/.test(row[columnIndexes.sale_date]) &&
+              Number.isFinite(Date.parse(`${row[columnIndexes.sale_date]}T00:00:00Z`))
+              ? row[columnIndexes.sale_date].slice(0, 4)
+              : ""
           };
           records.push(record);
 
@@ -1782,9 +1847,36 @@
         const bedroomCounts = [...new Set(records.map((record) => record.beds))]
           .sort((a, b) => a - b);
         const years = [...new Set(records
-          .filter((record) => /^\d{4}-\d{2}-\d{2}$/.test(record.saleDate))
-          .map((record) => record.saleDate.slice(0, 4)))]
+          .filter((record) => record.saleYear)
+          .map((record) => record.saleYear))]
           .sort((a, b) => b.localeCompare(a));
+        const overviewLocation = document.querySelector("#overview-location");
+        const allLocationsOption = document.createElement("option");
+        allLocationsOption.value = "";
+        allLocationsOption.textContent = "All campus areas and cities";
+        overviewLocation.append(allLocationsOption);
+        const campusOptions = document.createElement("optgroup");
+        campusOptions.label = "Campus areas";
+        campusNames.forEach((campus) => {
+          const option = document.createElement("option");
+          option.value = `campus|${campus}`;
+          option.textContent = campus;
+          campusOptions.append(option);
+        });
+        overviewLocation.append(campusOptions);
+        const cityOptions = document.createElement("optgroup");
+        cityOptions.label = "Cities";
+        cityGroups.forEach((group) => {
+          const option = document.createElement("option");
+          option.value = `city|${group.city}|${group.state}`;
+          option.textContent = cityLabel(group);
+          cityOptions.append(option);
+        });
+        overviewLocation.append(cityOptions);
+        fillSelect("#overview-year", ["all", ...years], (year) => year === "all" ? "All years" : year);
+        fillSelect("#overview-beds", ["all", ...bedroomCounts], (beds) => {
+          return beds === "all" ? "Any number of bedrooms" : numberFormat.format(beds);
+        });
         fillSelect("#q7-beds", bedroomCounts, (beds) => numberFormat.format(beds));
         fillSelect("#q9-city", cityGroups.map((group) => `${group.city}|${group.state}`), (key) => {
           const group = cityGroups.find((candidate) => `${candidate.city}|${candidate.state}` === key);
@@ -1793,6 +1885,59 @@
         fillSelect("#q9-year", years);
         fillSelect("#q10-campus", campusNames);
         fillSelect("#q10-beds", bedroomCounts, (beds) => `${numberFormat.format(beds)} or more`);
+
+        function updateOverview() {
+          const minimumInput = document.querySelector("#overview-min-price");
+          const maximumInput = document.querySelector("#overview-max-price");
+          const minimum = Number(minimumInput.value);
+          const maximum = Number(maximumInput.value);
+          const medianElement = document.querySelector("#overview-median");
+          const salesElement = document.querySelector("#overview-sales");
+          const summary = document.querySelector("#explore-summary");
+          const validRange = minimumInput.value !== "" &&
+            maximumInput.value !== "" &&
+            Number.isFinite(minimum) &&
+            Number.isFinite(maximum) &&
+            minimum >= minimumValidPrice &&
+            maximum <= maximumValidPrice &&
+            minimum <= maximum;
+
+          if (!validRange) {
+            medianElement.textContent = "—";
+            salesElement.textContent = "—";
+            summary.textContent = "Enter an inclusive price range from $10,000 to $5,000,000, with the minimum no greater than the maximum.";
+            return;
+          }
+
+          const location = overviewLocation.value;
+          const selectedYear = document.querySelector("#overview-year").value;
+          const selectedBeds = document.querySelector("#overview-beds").value;
+          const matching = records.filter((record) => {
+            const matchesLocation = !location ||
+              (location.startsWith("campus|") && record.university === location.slice("campus|".length)) ||
+              (location.startsWith("city|") && `${record.city}|${record.state}` === location.slice("city|".length));
+            return matchesLocation &&
+              (selectedYear === "all" || record.saleYear === selectedYear) &&
+              (selectedBeds === "all" || record.beds === Number(selectedBeds)) &&
+              record.price >= minimum &&
+              record.price <= maximum;
+          });
+          const medianPrice = matching.length
+            ? median(matching.map((record) => record.price))
+            : null;
+          medianElement.textContent = medianPrice === null ? "—" : formatCurrency(medianPrice);
+          salesElement.textContent = numberFormat.format(matching.length);
+          summary.textContent = medianPrice !== null
+            ? `Based on ${numberFormat.format(matching.length)} qualifying sales; median sale price is ${formatCurrency(medianPrice)}. Price limits are inclusive.`
+            : "No sales match the current filters.";
+        }
+
+        overviewLocation.addEventListener("change", updateOverview);
+        document.querySelector("#overview-year").addEventListener("change", updateOverview);
+        document.querySelector("#overview-beds").addEventListener("change", updateOverview);
+        document.querySelector("#overview-min-price").addEventListener("input", updateOverview);
+        document.querySelector("#overview-max-price").addEventListener("input", updateOverview);
+        updateOverview();
 
         function updateQ7() {
           const selectedBeds = Number(document.querySelector("#q7-beds").value);
