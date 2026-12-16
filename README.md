@@ -14,7 +14,7 @@ Price rule: Sales below $10,000 or above $5,000,000 are excluded as implausible.
 
 ## Tools we used
 
-Github CoPilot Agent
+Github CoPilot Agent, CoPilot Auto
 
 ## Citation
 
