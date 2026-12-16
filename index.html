@@ -27,6 +27,9 @@
       --note-bg: #eaf1ff;
       --chart-quiet: #8da6c1;
       --accent: #1d5fbf;
+      --question-button-bg: #1d5fbf;
+      --question-button-text: #fff;
+      --question-button-hover: #164b98;
       --error: #a32121;
       --shadow: rgb(23 32 51 / 8%);
     }
@@ -43,6 +46,9 @@
       --note-bg: #172b4d;
       --chart-quiet: #7893b8;
       --accent: #8ab4f8;
+      --question-button-bg: #8ab4f8;
+      --question-button-text: #0d1320;
+      --question-button-hover: #a5c7ff;
       --error: #ff9a9a;
       --shadow: rgb(0 0 0 / 24%);
     }
@@ -101,8 +107,17 @@
     .question-links {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 0.5rem;
-      margin: 0.5rem 0 0.75rem;
+      margin: 0.75rem 0 1rem;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: var(--note-bg);
+    }
+    .question-links-label {
+      flex: 0 0 100%;
+      font-weight: 700;
     }
     .question-links a {
       display: inline-flex;
@@ -110,18 +125,20 @@
       min-height: 2.75rem;
       align-items: center;
       justify-content: center;
-      padding: 0.4rem 0.7rem;
-      border: 1px solid var(--border);
+      padding: 0.5rem 0.85rem;
+      border: 2px solid var(--question-button-bg);
       border-radius: 0.5rem;
-      color: var(--text);
-      background: var(--surface);
+      color: var(--question-button-text);
+      background: var(--question-button-bg);
+      font-size: 1rem;
       font-weight: 700;
+      line-height: 1;
       text-decoration: none;
     }
     .question-links a:hover,
     .question-links a:focus-visible {
-      border-color: var(--accent);
-      background: var(--table-head);
+      border-color: var(--question-button-hover);
+      background: var(--question-button-hover);
     }
     .question-links a:focus-visible {
       outline: 3px solid var(--accent);
@@ -820,6 +837,7 @@
       <p><strong>Missing values:</strong> Blank fields stay missing; they are not treated as zero. Analyses that need a field omit rows where that field is blank, such as days-on-market results without both dates.</p>
       <p><strong>Chart types:</strong> Q1-Q10 use more than three chart types: horizontal and diverging bars, dumbbell and slope charts, box plots, dot charts, columns, and a histogram.</p>
       <nav class="question-links" aria-label="Jump to report question">
+        <span class="question-links-label">Jump to a question:</span>
         <a href="#q1-title">Q1</a>
         <a href="#q2-title">Q2</a>
         <a href="#q3-title">Q3</a>
