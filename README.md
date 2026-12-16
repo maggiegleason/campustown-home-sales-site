@@ -6,7 +6,7 @@ A city-by-city view of completed home sales in the college-town dataset.
 
 ## Live site
 
-https://github.com/maggiegleason/campustown-home-sales-site
+[https://github.com/maggiegleason/campustown-home-sales-site](https://maggiegleason.github.io/campustown-home-sales-site/)
 
 ## Data notes
 
