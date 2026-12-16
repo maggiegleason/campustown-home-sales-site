@@ -796,39 +796,6 @@
     <p id="status" class="status" role="status">Loading sale data...</p>
 
     <div id="report" hidden>
-      <section class="report-section" aria-labelledby="explore-title">
-        <h2 id="explore-title">Explore sales</h2>
-        <p>Filter completed sales with valid prices from $10,000 to $5,000,000, inclusive. “All years” also includes sales without a recorded sale date.</p>
-        <div class="controls explore-controls">
-          <label class="control" for="overview-location">Campus area or city
-            <select id="overview-location"></select>
-          </label>
-          <label class="control" for="overview-year">Sale year
-            <select id="overview-year"></select>
-          </label>
-          <label class="control" for="overview-beds">Bedrooms
-            <select id="overview-beds"></select>
-          </label>
-          <label class="control" for="overview-min-price">Minimum sale price
-            <input id="overview-min-price" type="number" min="10000" max="5000000" step="any" value="10000">
-          </label>
-          <label class="control" for="overview-max-price">Maximum sale price
-            <input id="overview-max-price" type="number" min="10000" max="5000000" step="any" value="5000000">
-          </label>
-        </div>
-        <dl class="summary-stats">
-          <div class="summary-stat">
-            <dt>Median sale price</dt>
-            <dd id="overview-median">—</dd>
-          </div>
-          <div class="summary-stat">
-            <dt>Sales matching filters</dt>
-            <dd id="overview-sales">—</dd>
-          </div>
-        </dl>
-        <p id="explore-summary" role="status" aria-live="polite"></p>
-      </section>
-
       <section class="report-section" aria-labelledby="q1-title">
         <h2 id="q1-title">Q1. Which city has the highest median sale price?</h2>
         <p id="q1-answer" class="answer"></p>
@@ -1109,6 +1076,39 @@
           <h3 id="coding-agent-title">P2. Working with a coding agent</h3>
           <p class="answer">For this project, the coding-agent workflow was most useful when analysis had to become part of the existing report, not just a result in a notebook. I could trace the $10,000–$5,000,000 filter in the page’s data-loading code, add the address comparison beside the other CSV-derived results, and render it as a table without maintaining a separate copy of the numbers. In a pandas or SQL notebook, I would expect the first calculation to be quick, but I would still need to port the logic into the website and check that its filter and labels matched. Reading the data guide before coding also prevented a bad “cleanup”: repeated State College addresses include distinct condo units, so collapsing by address would delete real sales. That is the important check here—the table explicitly presents address deduplication as a counterfactual, not as the site’s adopted rule. For this focused change, I prefer the agent because it connects the analysis, explanation and page implementation in one place. I would choose a notebook for open-ended exploration of many alternative definitions or plots, where interactively inspecting intermediate data is the main task.</p>
         </section>
+      </section>
+
+      <section class="report-section" aria-labelledby="explore-title">
+        <h2 id="explore-title">Explore sales</h2>
+        <p>Filter completed sales with valid prices from $10,000 to $5,000,000, inclusive. “All years” also includes sales without a recorded sale date.</p>
+        <div class="controls explore-controls">
+          <label class="control" for="overview-location">Campus area or city
+            <select id="overview-location"></select>
+          </label>
+          <label class="control" for="overview-year">Sale year
+            <select id="overview-year"></select>
+          </label>
+          <label class="control" for="overview-beds">Bedrooms
+            <select id="overview-beds"></select>
+          </label>
+          <label class="control" for="overview-min-price">Minimum sale price
+            <input id="overview-min-price" type="number" min="10000" max="5000000" step="any" value="10000">
+          </label>
+          <label class="control" for="overview-max-price">Maximum sale price
+            <input id="overview-max-price" type="number" min="10000" max="5000000" step="any" value="5000000">
+          </label>
+        </div>
+        <dl class="summary-stats">
+          <div class="summary-stat">
+            <dt>Median sale price</dt>
+            <dd id="overview-median">—</dd>
+          </div>
+          <div class="summary-stat">
+            <dt>Sales matching filters</dt>
+            <dd id="overview-sales">—</dd>
+          </div>
+        </dl>
+        <p id="explore-summary" role="status" aria-live="polite"></p>
       </section>
 
       <section class="report-section" aria-labelledby="filtered-explorer-title">
