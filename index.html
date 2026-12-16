@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College-town home sales report</title>
+  <title>College-town home sales | Interactive report</title>
   <link rel="icon" href="data:,">
   <style>
     *,
@@ -51,6 +51,14 @@
       margin: 0;
       line-height: 1.5;
     }
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      font-family: Georgia, "Times New Roman", serif;
+    }
     main {
       width: 100%;
       max-width: 72rem;
@@ -63,6 +71,15 @@
       justify-content: space-between;
       gap: 1rem;
       margin-bottom: 2rem;
+    }
+    h2 {
+      margin-bottom: 0.75rem;
+    }
+    h3 {
+      margin: 1.5rem 0 0.6rem;
+    }
+    p {
+      margin: 0.65rem 0;
     }
     h1 {
       max-width: 48rem;
@@ -93,6 +110,7 @@
     }
     .theme-toggle:hover {
       border-color: var(--accent);
+      background: var(--table-head);
     }
     .theme-toggle:focus-visible {
       outline: 3px solid var(--accent);
@@ -195,6 +213,16 @@
       font: inherit;
       text-align: left;
       cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .map-city-list button:hover,
+    .map-city-list button:focus-visible {
+      border-color: var(--accent);
+      background: var(--table-head);
+    }
+    .map-city-list button:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
     }
     .map-city-list button[aria-pressed="true"] {
       border-color: var(--accent);
@@ -277,6 +305,9 @@
       margin: 0.25rem 0;
     }
     .table-sort {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
       padding: 0;
       border: 0;
       color: inherit;
@@ -286,10 +317,33 @@
       text-transform: inherit;
       cursor: pointer;
     }
+    .table-sort::after {
+      width: 0;
+      height: 0;
+      border-top: 5px solid currentColor;
+      border-right: 4px solid transparent;
+      border-left: 4px solid transparent;
+      content: "";
+      opacity: 0.45;
+      transition: transform 140ms ease, opacity 140ms ease;
+    }
+    th[aria-sort="ascending"] .table-sort::after {
+      transform: rotate(180deg);
+      opacity: 1;
+    }
+    th[aria-sort="descending"] .table-sort::after {
+      opacity: 1;
+    }
     .table-sort:hover,
     .table-sort:focus-visible {
       color: var(--text);
       text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+    .table-sort:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 4px;
+      border-radius: 2px;
     }
     .summary-stats {
       display: grid;
@@ -336,16 +390,66 @@
       color: var(--text);
       background: var(--surface);
       font: inherit;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .control select {
+      padding-right: 2rem;
+      appearance: none;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position:
+        calc(100% - 13px) 50%,
+        calc(100% - 8px) 50%;
+      background-repeat: no-repeat;
+      background-size: 5px 5px;
     }
     .control input:focus-visible,
     .control select:focus-visible {
       outline: 3px solid var(--accent);
       outline-offset: 2px;
     }
+    .control input:hover,
+    .control select:hover {
+      border-color: var(--accent);
+    }
+    fieldset.control {
+      margin: 0;
+      padding: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: var(--table-head);
+    }
+    fieldset.control legend {
+      padding: 0 0.3rem;
+    }
     .chart-wrap {
       min-width: 0;
-      overflow-x: hidden;
+      overflow-x: auto;
       margin: 1.25rem 0;
+    }
+    .chart-wrap .chart-title {
+      margin-bottom: 0.5rem;
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.1rem;
+      margin-top: 0;
+    }
+    .chart-tooltip {
+      position: fixed;
+      z-index: 10;
+      max-width: min(20rem, calc(100vw - 1rem));
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.45rem;
+      color: var(--text);
+      background: var(--surface);
+      box-shadow: 0 0.35rem 1rem var(--shadow);
+      font-size: 0.875rem;
+      pointer-events: none;
+    }
+    .chart-tooltip[hidden] {
+      display: none;
     }
     .chart-wrap svg {
       display: block;
@@ -370,6 +474,12 @@
     }
     .chart-value {
       fill: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .chart-axis-title {
+      fill: var(--muted);
       font-family: inherit;
       font-size: 12px;
       font-weight: 600;
@@ -508,7 +618,12 @@
       background: var(--table-hover);
     }
     .status {
+      margin: 0 0 1.5rem;
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
       color: var(--muted);
+      background: var(--surface);
     }
     .error {
       color: var(--error);
@@ -1196,6 +1311,10 @@
       return currencyFormat.format(value);
     }
 
+    function formatPercent(value) {
+      return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value)}%`;
+    }
+
     function svgElement(name, attributes = {}, text = "") {
       const element = document.createElementNS("http://www.w3.org/2000/svg", name);
       Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
@@ -1203,6 +1322,74 @@
         element.textContent = text;
       }
       return element;
+    }
+
+    function addTooltip(element, text) {
+      element.setAttribute("data-tooltip", text);
+    }
+
+    const chartTooltip = document.createElement("div");
+    chartTooltip.className = "chart-tooltip";
+    chartTooltip.setAttribute("role", "tooltip");
+    chartTooltip.hidden = true;
+    document.body.append(chartTooltip);
+
+    function positionChartTooltip(event) {
+      const gap = 12;
+      const left = Math.min(event.clientX + gap, window.innerWidth - chartTooltip.offsetWidth - 8);
+      const top = Math.min(event.clientY + gap, window.innerHeight - chartTooltip.offsetHeight - 8);
+      chartTooltip.style.left = `${Math.max(8, left)}px`;
+      chartTooltip.style.top = `${Math.max(8, top)}px`;
+    }
+
+    document.addEventListener("pointerover", (event) => {
+      const mark = event.target.closest("[data-tooltip]");
+      if (!mark) {
+        return;
+      }
+      chartTooltip.textContent = mark.dataset.tooltip;
+      chartTooltip.hidden = false;
+      positionChartTooltip(event);
+    });
+    document.addEventListener("pointermove", (event) => {
+      if (!chartTooltip.hidden && event.target.closest("[data-tooltip]")) {
+        positionChartTooltip(event);
+      }
+    });
+    document.addEventListener("pointerout", (event) => {
+      if (event.target.closest("[data-tooltip]") &&
+          !event.target.closest("[data-tooltip]").contains(event.relatedTarget)) {
+        chartTooltip.hidden = true;
+      }
+    });
+
+    function finishChart(svg, title, xAxisLabel, yAxisLabel, width, height) {
+      const wrapper = svg.closest(".chart-wrap");
+      let chartTitle = wrapper.querySelector(".chart-title");
+      if (!chartTitle) {
+        chartTitle = document.createElement("h3");
+        chartTitle.className = "chart-title";
+        wrapper.prepend(chartTitle);
+      }
+      chartTitle.textContent = title;
+      if (xAxisLabel) {
+        svg.append(svgElement("text", {
+          x: width / 2,
+          y: height - 3,
+          "text-anchor": "middle",
+          class: "chart-axis-title"
+        }, xAxisLabel));
+      }
+      if (yAxisLabel) {
+        const centerY = height / 2;
+        svg.append(svgElement("text", {
+          x: 16,
+          y: centerY,
+          transform: `rotate(-90 16 ${centerY})`,
+          "text-anchor": "middle",
+          class: "chart-axis-title"
+        }, yAxisLabel));
+      }
     }
 
     function cityLabel(group) {
@@ -1242,9 +1429,7 @@
       svg.setAttribute("role", "img");
       svg.setAttribute("aria-label", "Horizontal bar chart of median sale prices for every city, using only prices from ten thousand to five million dollars.");
 
-      chartAxis(svg, maximum, top, groups.length, (value) => {
-        return value === 0 ? "$0" : `$${numberFormat.format(value / 1000)}k`;
-      });
+      chartAxis(svg, maximum, top, groups.length, formatCurrency);
 
       groups.forEach((group, index) => {
         const y = top + index * rowHeight;
@@ -1255,20 +1440,23 @@
           "text-anchor": "end",
           class: `chart-label${highlightedLabels.has(cityLabel(group)) ? " chart-answer-label" : ""}`
         }, cityLabel(group)));
-        svg.append(svgElement("rect", {
+        const bar = svgElement("rect", {
           x: labelWidth,
           y: y + 5,
           width: barWidth,
           height: 20,
           rx: 3,
           class: `median-bar${highlightedLabels.has(cityLabel(group)) ? " answer-highlight" : ""}`
-        }));
+        });
+        addTooltip(bar, `${cityLabel(group)} · median sale price: ${formatCurrency(group.validMedian)}`);
+        svg.append(bar);
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 19,
           class: `chart-value${highlightedLabels.has(cityLabel(group)) ? " chart-answer-label" : ""}`
         }, formatCurrency(group.validMedian)));
       });
+      finishChart(svg, "Median sale price by city", "Median sale price (USD)", "City", chartWidth, height);
     }
 
     function renderMeanMedianChart(groups) {
@@ -1280,9 +1468,7 @@
       svg.setAttribute("role", "img");
       svg.setAttribute("aria-label", "Dumbbell chart comparing each city's mean and median sale price, using only valid-price sales.");
 
-      chartAxis(svg, maximum, top, groups.length, (value) => {
-        return value === 0 ? "$0" : `$${numberFormat.format(value / 1000)}k`;
-      });
+      chartAxis(svg, maximum, top, groups.length, formatCurrency);
 
       groups.forEach((group, index) => {
         const y = top + index * rowHeight;
@@ -1302,18 +1488,22 @@
           y2: centerY,
           class: "dumbbell-line"
         }));
-        svg.append(svgElement("circle", {
+        const meanDot = svgElement("circle", {
           cx: meanX,
           cy: centerY,
           r: 5,
           class: "valid-mean-dot"
-        }));
-        svg.append(svgElement("circle", {
+        });
+        addTooltip(meanDot, `${cityLabel(group)} · mean sale price: ${formatCurrency(group.mean)}`);
+        svg.append(meanDot);
+        const medianDot = svgElement("circle", {
           cx: medianX,
           cy: centerY,
           r: 5,
           class: "valid-median-dot"
-        }));
+        });
+        addTooltip(medianDot, `${cityLabel(group)} · median sale price: ${formatCurrency(group.validMedian)}`);
+        svg.append(medianDot);
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 12,
@@ -1325,6 +1515,7 @@
           class: "chart-value"
         }, `Median ${formatCurrency(group.validMedian)}`));
       });
+      finishChart(svg, "Mean and median sale price by city", "Sale price (USD)", "City", chartWidth, height);
     }
 
     function renderRankChart(groups) {
@@ -1377,24 +1568,29 @@
           y2: medianY,
           class: "rank-line"
         }));
-        svg.append(svgElement("circle", {
+        const meanDot = svgElement("circle", {
           cx: meanX,
           cy: meanY,
           r: 5,
           class: "valid-mean-dot"
-        }));
-        svg.append(svgElement("circle", {
+        });
+        addTooltip(meanDot, `${cityLabel(group)} · mean rank: ${group.meanRank}`);
+        svg.append(meanDot);
+        const medianDot = svgElement("circle", {
           cx: medianX,
           cy: medianY,
           r: 5,
           class: "valid-median-dot"
-        }));
+        });
+        addTooltip(medianDot, `${cityLabel(group)} · median rank: ${group.medianRank}`);
+        svg.append(medianDot);
         svg.append(svgElement("text", {
           x: medianX + 14,
           y: medianY + 4,
           class: "chart-value"
         }, `${group.medianRank} · ${cityLabel(group)}`));
       });
+      finishChart(svg, "Mean and median sale-price ranks by city", "", "Rank (1 = highest)", width, height);
     }
 
     function renderCampusChangeChart(groups, highlightedLabels) {
@@ -1428,7 +1624,7 @@
           y: axisY + 22,
           "text-anchor": "middle",
           class: "chart-axis"
-        }, `${value.toFixed(0)}%`));
+        }, formatPercent(value)));
       }
 
       groups.forEach((group, index) => {
@@ -1444,14 +1640,16 @@
           "text-anchor": "end",
           class: `chart-label${highlighted ? " chart-answer-label" : ""}`
         }, group.university));
-        svg.append(svgElement("rect", {
+        const bar = svgElement("rect", {
           x: barX,
           y: y + 5,
           width: barWidth,
           height: 24,
           rx: 3,
           class: `${isIncrease ? "change-positive" : "change-negative"}${highlighted ? " answer-highlight" : ""}`
-        }));
+        });
+        addTooltip(bar, `${group.university} · median sale-price change: ${formatPercent(group.percentChange)}`);
+        svg.append(bar);
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 21,
@@ -1459,6 +1657,7 @@
           class: `chart-value${highlighted ? " chart-answer-label" : ""}`
         }, `${group.percentChange > 0 ? "+" : ""}${group.percentChange.toFixed(1)}%`));
       });
+      finishChart(svg, "Median sale-price change by campus area, 2024 to 2025", "Change in median sale price (%)", "Campus area", chartWidth, height);
     }
 
     function renderBoxPlotChart(groups) {
@@ -1484,6 +1683,7 @@
           "text-anchor": "middle",
           class: "chart-label"
         }, "No sales have both a valid listing date and contract date."));
+        finishChart(svg, "Days from listing to contract by campus area", "Days on market", "Campus area", width, height);
         return;
       }
 
@@ -1531,13 +1731,15 @@
             class: "box-whisker"
           }));
         });
-        svg.append(svgElement("rect", {
+        const box = svgElement("rect", {
           x: scale(group.q1),
           y: centerY - 9,
           width: Math.max(1, scale(group.q3) - scale(group.q1)),
           height: 18,
           class: "box-range"
-        }));
+        });
+        addTooltip(box, `${group.university} · middle 50%: ${formatDays(group.q1)} to ${formatDays(group.q3)}; median: ${formatDays(group.median)}`);
+        svg.append(box);
         svg.append(svgElement("line", {
           x1: scale(group.median),
           y1: centerY - 10,
@@ -1551,6 +1753,7 @@
           class: "chart-value"
         }, `Median ${formatDays(group.median)} · IQR ${formatDays(group.iqr)} · ${numberFormat.format(group.outliers)} outliers`));
       });
+      finishChart(svg, "Days from listing to contract by campus area", "Days on market", "Campus area", width, height);
     }
 
     function renderDotChart(groups) {
@@ -1576,6 +1779,7 @@
           "text-anchor": "middle",
           class: "chart-label"
         }, "No sales meet the valid-price and tax filters."));
+        finishChart(svg, "Annual property tax as a share of sale price", "Tax / sale price (%)", "Campus area", width, height);
         return;
       }
 
@@ -1594,7 +1798,7 @@
           y: axisY + 22,
           "text-anchor": "middle",
           class: "chart-axis"
-        }, `${value.toFixed(2)}%`));
+        }, formatPercent(value)));
       }
 
       groups.forEach((group, index) => {
@@ -1606,18 +1810,21 @@
           "text-anchor": "end",
           class: "chart-label"
         }, group.label));
-        svg.append(svgElement("circle", {
+        const dot = svgElement("circle", {
           cx: x,
           cy: y + 15,
           r: 7,
           class: "burden-dot"
-        }));
+        });
+        addTooltip(dot, `${group.label} · tax as a share of sale price: ${formatPercent(group.value)} (${numberFormat.format(group.sales)} sales)`);
+        svg.append(dot);
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 20,
           class: "chart-value"
         }, `${formatPercent(group.value)} · ${numberFormat.format(group.sales)} sales`));
       });
+      finishChart(svg, "Annual property tax as a share of sale price", "Tax / sale price (%)", "Campus area", width, height);
     }
 
     function renderColumnChart(groups, options) {
@@ -1665,13 +1872,15 @@
       groups.forEach((group, index) => {
         const x = left + index * slotWidth + (slotWidth - barWidth) / 2;
         const barHeight = group.value / maximum * plotHeight;
-        svg.append(svgElement("rect", {
+        const bar = svgElement("rect", {
           x,
           y: bottom - barHeight,
           width: barWidth,
           height: barHeight,
           class: "column-bar"
-        }));
+        });
+        addTooltip(bar, `${group.label} · ${numberFormat.format(group.value)} sales`);
+        svg.append(bar);
         svg.append(svgElement("text", {
           x: x + barWidth / 2,
           y: bottom - barHeight - 7,
@@ -1691,9 +1900,10 @@
         "text-anchor": "middle",
         class: "chart-label"
       }, "Month"));
+      finishChart(svg, options.title, "", "Sales", width, height);
     }
 
-    function renderHistogramChart(bins) {
+    function renderHistogramChart(bins, title = "Home sales by distance from campus") {
       const svg = document.querySelector("#q10-chart");
       const width = 1100;
       const height = 450;
@@ -1719,6 +1929,7 @@
           "text-anchor": "middle",
           class: "chart-label"
         }, "No sales match these selections."));
+        finishChart(svg, title, "Miles from campus (one-mile bins)", "Sales", width, height);
         return;
       }
 
@@ -1743,13 +1954,15 @@
       bins.forEach((bin, index) => {
         const x = left + index * slotWidth;
         const barHeight = bin.count / axisMaximum * plotHeight;
-        svg.append(svgElement("rect", {
+        const bar = svgElement("rect", {
           x: x + 1,
           y: bottom - barHeight,
           width: Math.max(1, slotWidth - 2),
           height: barHeight,
           class: "histogram-bar"
-        }));
+        });
+        addTooltip(bar, `${bin.label} from campus · ${numberFormat.format(bin.count)} sales`);
+        svg.append(bar);
         svg.append(svgElement("text", {
           x: x + slotWidth / 2,
           y: bottom + 22,
@@ -1763,6 +1976,7 @@
         "text-anchor": "middle",
         class: "chart-label"
       }, "Miles from campus (one-mile bins)"));
+      finishChart(svg, title, "", "Sales", width, height);
     }
 
     function renderValueChart(selector, groups, options) {
@@ -1788,6 +2002,7 @@
           "text-anchor": "middle",
           class: "chart-label"
         }, "No sales match these selections."));
+        finishChart(svg, options.title, options.xAxisLabel, options.yAxisLabel || "City", width, height);
         return;
       }
 
@@ -1817,20 +2032,23 @@
           "text-anchor": "end",
           class: "chart-label"
         }, group.label));
-        svg.append(svgElement("rect", {
+        const bar = svgElement("rect", {
           x: labelWidth,
           y: y + 5,
           width: Math.max(0, group.value / maximum * plotWidth),
           height: 24,
           rx: 3,
           class: `median-bar${options.highlightedLabels?.has(group.label) ? " answer-highlight" : ""}`
-        }));
+        });
+        addTooltip(bar, `${group.label} · ${options.tooltipLabel || "value"}: ${options.formatValue(group.value)}`);
+        svg.append(bar);
         svg.append(svgElement("text", {
           x: valueX,
           y: y + 20,
           class: `chart-value${options.highlightedLabels?.has(group.label) ? " chart-answer-label" : ""}`
         }, `${options.formatValue(group.value)}${group.detail ? ` · ${group.detail}` : ""}`));
       });
+      finishChart(svg, options.title, options.xAxisLabel, options.yAxisLabel || "City", width, height);
     }
 
     function labelTableCells(table) {
@@ -1885,10 +2103,6 @@
 
     function formatDays(value) {
       return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value)} days`;
-    }
-
-    function formatPercent(value) {
-      return `${value.toFixed(2)}%`;
     }
 
     function renderTables(groups, campusGroups) {
@@ -2304,7 +2518,7 @@
         const overviewLocation = document.querySelector("#overview-location");
         const allLocationsOption = document.createElement("option");
         allLocationsOption.value = "";
-        allLocationsOption.textContent = "All campus areas and cities";
+        allLocationsOption.textContent = "All locations";
         overviewLocation.append(allLocationsOption);
         const campusOptions = document.createElement("optgroup");
         campusOptions.label = "Campus areas";
@@ -2326,7 +2540,7 @@
         overviewLocation.append(cityOptions);
         fillSelect("#overview-year", ["all", ...years], (year) => year === "all" ? "All years" : year);
         fillSelect("#overview-beds", ["all", ...bedroomCounts], (beds) => {
-          return beds === "all" ? "Any number of bedrooms" : numberFormat.format(beds);
+          return beds === "all" ? "Any bedrooms" : numberFormat.format(beds);
         });
         fillSelect("#q7-beds", bedroomCounts, (beds) => numberFormat.format(beds));
         fillSelect("#q9-city", cityGroups.map((group) => `${group.city}|${group.state}`), (key) => {
@@ -2780,7 +2994,13 @@
             citiesElement.textContent = "—";
             summary.textContent = `Enter a living-area range from ${numberFormat.format(livingMinBound)} to ${numberFormat.format(livingMaxBound)} sq ft, with the minimum no greater than the maximum.`;
             summary.classList.add("error");
-            document.querySelector("#filtered-price-chart").replaceChildren();
+            renderValueChart("#filtered-price-chart", [], {
+              ariaLabel: "No chart is available because the selected living-area range is invalid.",
+              formatAxis: formatCurrency,
+              formatValue: formatCurrency,
+              title: "Median sale price by city under the current filters",
+              xAxisLabel: "Median sale price (USD)"
+            });
             document.querySelector("#filtered-results-table").replaceChildren();
             document.querySelector("#comparison-results").replaceChildren();
             updateMapSelection();
@@ -2812,8 +3032,11 @@
             .sort((a, b) => b.value - a.value || collator.compare(a.label, b.label));
           renderValueChart("#filtered-price-chart", groupedPrices, {
             ariaLabel: "Median sale price by city under the selected map, living-area, and home-feature filters.",
-            formatAxis: (value) => value === 0 ? "$0" : `$${numberFormat.format(value / 1000)}k`,
-            formatValue: formatCurrency
+            formatAxis: formatCurrency,
+            formatValue: formatCurrency,
+            title: "Median sale price by city under the current filters",
+            xAxisLabel: "Median sale price (USD)",
+            tooltipLabel: "median sale price"
           });
           updateFilteredTable(matching);
           updateComparison(baseRecords);
@@ -2961,6 +3184,7 @@
 
         function updateQ7() {
           const selectedBeds = Number(document.querySelector("#q7-beds").value);
+          const bedroomLabel = `${numberFormat.format(selectedBeds)} ${selectedBeds === 1 ? "bedroom" : "bedrooms"}`;
           const results = cityGroups.map((group) => {
             const prices = group.records
               .filter((record) => record.beds === selectedBeds &&
@@ -2979,19 +3203,22 @@
           updateMapAnswerHighlights();
           const answer = document.querySelector("#q7-answer");
           if (ranked.length === 0) {
-            answer.textContent = `No valid-price sales were recorded with exactly ${selectedBeds} bedrooms.`;
+            answer.textContent = `No valid-price sales were recorded with exactly ${bedroomLabel}.`;
           } else {
             answer.textContent =
-              `${ranked[0].label} has the lowest median sale price for homes with exactly ${selectedBeds} bedrooms: ${formatCurrency(ranked[0].median)} (${numberFormat.format(ranked[0].sales)} sales).`;
+              `${ranked[0].label} has the lowest median sale price for homes with exactly ${bedroomLabel}: ${formatCurrency(ranked[0].median)} (${numberFormat.format(ranked[0].sales)} sales).`;
           }
           renderValueChart("#q7-chart", ranked.map((result) => ({
             label: result.label,
             value: result.median,
             detail: `${numberFormat.format(result.sales)} sales`
           })), {
-            ariaLabel: `Median valid-price sale price by city for homes with exactly ${selectedBeds} bedrooms.`,
-            formatAxis: (value) => value === 0 ? "$0" : `$${numberFormat.format(value / 1000)}k`,
+            ariaLabel: `Median valid-price sale price by city for homes with exactly ${bedroomLabel}.`,
+            formatAxis: formatCurrency,
             formatValue: formatCurrency,
+            title: `Median sale price by city for homes with exactly ${bedroomLabel}`,
+            xAxisLabel: "Median sale price (USD)",
+            tooltipLabel: "median sale price",
             highlightedLabels: new Set(ranked.length ? [ranked[0].label] : [])
           });
           replaceTableRows("#q7-table", results.map((result) => [
@@ -3017,7 +3244,9 @@
             renderValueChart("#q8-chart", [], {
               ariaLabel: "No chart is available because the selected price range is invalid.",
               formatAxis: formatDays,
-              formatValue: formatDays
+              formatValue: formatDays,
+              title: "Median days on market by city",
+              xAxisLabel: "Median days on market (days)"
             });
             replaceTableRows("#q8-table", cityGroups.map((group) => [
               cityLabel(group), "N/A", "0"
@@ -3054,6 +3283,9 @@
             ariaLabel: "Median days on market by city for the selected valid-price range.",
             formatAxis: formatDays,
             formatValue: formatDays,
+            title: "Median days on market by city in the selected price range",
+            xAxisLabel: "Median days on market (days)",
+            tooltipLabel: "median days on market",
             highlightedLabels: new Set(ranked.length ? [ranked[0].label] : [])
           });
           replaceTableRows("#q8-table", results.map((result) => [
@@ -3102,6 +3334,7 @@
           })), {
             selector: "#q9-chart",
             ariaLabel: `Monthly sales in ${city}, ${state} during ${selectedYear}, using only valid-price sales with sale dates.`,
+            title: `Monthly home sales in ${city}, ${state} during ${selectedYear}`,
           });
           replaceTableRows("#q9-table", monthly.map((month) => [
             month.label,
@@ -3145,7 +3378,7 @@
           distances.forEach((distance) => {
             bins[Math.floor(distance)].count += 1;
           });
-          renderHistogramChart(bins);
+          renderHistogramChart(bins, `${campus} home sales by distance from campus`);
           replaceTableRows("#q10-table", bins.map((bin) => [bin.label, numberFormat.format(bin.count)]));
         }
 
