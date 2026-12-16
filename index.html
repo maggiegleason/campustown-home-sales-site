@@ -98,6 +98,35 @@
       color: var(--muted);
       font-size: 1.1rem;
     }
+    .question-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.5rem 0 0.75rem;
+    }
+    .question-links a {
+      display: inline-flex;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      align-items: center;
+      justify-content: center;
+      padding: 0.4rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      color: var(--text);
+      background: var(--surface);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .question-links a:hover,
+    .question-links a:focus-visible {
+      border-color: var(--accent);
+      background: var(--table-head);
+    }
+    .question-links a:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
     .theme-toggle {
       flex: 0 0 auto;
       padding: 0.55rem 0.8rem;
@@ -790,6 +819,18 @@
       <p><strong>Days on market:</strong> The number of calendar days from list date to contract date (contract date minus list date), not from listing to closing. A result is included only when both dates are present.</p>
       <p><strong>Missing values:</strong> Blank fields stay missing; they are not treated as zero. Analyses that need a field omit rows where that field is blank, such as days-on-market results without both dates.</p>
       <p><strong>Chart types:</strong> Q1-Q10 use more than three chart types: horizontal and diverging bars, dumbbell and slope charts, box plots, dot charts, columns, and a histogram.</p>
+      <nav class="question-links" aria-label="Jump to report question">
+        <a href="#q1-title">Q1</a>
+        <a href="#q2-title">Q2</a>
+        <a href="#q3-title">Q3</a>
+        <a href="#q4-title">Q4</a>
+        <a href="#q5-title">Q5</a>
+        <a href="#q6-title">Q6</a>
+        <a href="#q7-title">Q7</a>
+        <a href="#q8-title">Q8</a>
+        <a href="#q9-title">Q9</a>
+        <a href="#q10-title">Q10</a>
+      </nav>
       <p><strong>Source:</strong> <a href="docs/data_description_sheet.md#citation">College-town home sales dataset, version 1.0 (2026)</a>, University of Illinois-Deloitte Foundation Center for Business Emerging Technologies; data collected March 2026.</p>
     </section>
 
